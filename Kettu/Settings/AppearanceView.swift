@@ -383,8 +383,8 @@ nonisolated struct LowerRightHalf: Shape {
   }
 }
 
-/// A sketch of Home in one mode and theme palette: the top bar, the greeting, three rows, the tab
-/// bar and the new session button.
+/// A sketch of Home in one mode and theme palette: the top bar, the greeting, three rows and the
+/// field a new session starts from.
 struct PhonePreview: View {
   let colors: ThemePreviewColors
 
@@ -420,14 +420,14 @@ struct PhonePreview: View {
       }
       .padding(.vertical, 11)
       .padding(.horizontal, 10)
-      HStack(spacing: 9) {
-        Capsule().fill(colors.bar).overlay(Capsule().strokeBorder(colors.edge, lineWidth: 0.5)).frame(height: 15)
-        Circle().fill(colors.bar).overlay(Circle().strokeBorder(colors.edge, lineWidth: 0.5)).frame(
-          width: 15, height: 15)
-      }
-      .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-      .padding(.horizontal, 10)
-      .padding(.bottom, 9)
+      Capsule().fill(colors.bar).overlay(Capsule().strokeBorder(colors.edge, lineWidth: 0.5))
+        .overlay(alignment: .leading) {
+          Capsule().fill(colors.line).frame(width: 30, height: 3).padding(.leading, 8)
+        }
+        .frame(height: 15)
+        .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 9)
     }
     .accessibilityHidden(true)
   }

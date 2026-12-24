@@ -10,14 +10,14 @@ enum TabBarSearch {
 }
 
 /// A tab root's own top bar: the account at the left, which opens You, the computer switcher or the
-/// search field beside it on Home, and at the right the tab's actions and search, all on Liquid
-/// Glass; once content scrolls under it the bar turns to solid glass. A tab other than Home names itself with
-/// a `TabTitle` at the top of its page.
+/// search field beside it on Home, and at the right Home's buttons or the tab's actions and search,
+/// all on Liquid Glass; once content scrolls under it the bar turns to solid glass. A tab other than
+/// Home names itself with a `TabTitle` at the top of its page.
 struct TabTopBar<Actions: View>: View {
   typealias Search = TabBarSearch
 
   var search = Search.app
-  /// The computer switcher and the usage button, which only Home carries.
+  /// The computer switcher, Library and the usage button, which only Home carries.
   var home = false
   /// Actions before search, such as Home's Overview.
   @ViewBuilder var actions: Actions
@@ -54,8 +54,7 @@ struct TabTopBar<Actions: View>: View {
         actions
         switch search {
         case .hidden: EmptyView()
-        case .app where strip: GlassButton(.usage, label: "Usage") { app.open(.usage(hostId: nil)) }
-        case .app where home: UsageAndSearch()
+        case .app where home: HomeButtons(search: !strip)
         case .app: GlassButton(.search, label: "Search") { app.open(.search) }
         case .own(let action): GlassButton(.search, label: "Search", action: action)
         case .action(let icon, let label, let action): GlassButton(icon, label: label, action: action)
@@ -100,25 +99,40 @@ private struct SearchPill: View {
   }
 }
 
-/// Usage and search in one capsule. Usage shows no figure here: one number cannot stand for limits
-/// of separate accounts.
-struct UsageAndSearch: View {
+/// Library, usage and search in one capsule, without search where a field beside it already is one.
+/// Library carries an orange dot while something there waits for you. Usage shows no figure here:
+/// one number cannot stand for limits of separate accounts.
+private struct HomeButtons: View {
+  let search: Bool
   @Environment(AppModel.self) private var app
 
   var body: some View {
+    let mark = app.libraryMark
     GlassGroup {
+      Button {
+        app.open(.library)
+      } label: {
+        GlassGroupIcon(.library)
+          .overlay(alignment: .topTrailing) {
+            if let mark { Circle().fill(mark.color).frame(width: 8, height: 8).offset(x: -8, y: 9) }
+          }
+      }
+      .accessibilityLabel("Library")
+      .accessibilityValue(mark.map { Text($0.words) } ?? Text(verbatim: ""))
       Button {
         app.open(.usage(hostId: nil))
       } label: {
         GlassGroupIcon(.usage)
       }
       .accessibilityLabel("Usage")
-      Button {
-        app.open(.search)
-      } label: {
-        GlassGroupIcon(.search)
+      if search {
+        Button {
+          app.open(.search)
+        } label: {
+          GlassGroupIcon(.search)
+        }
+        .accessibilityLabel("Search")
       }
-      .accessibilityLabel("Search")
     }
   }
 }
@@ -187,7 +201,7 @@ extension View {
     modifier(TabTopBarModifier(search: search, home: false, ground: ground) { EmptyView() })
   }
 
-  /// Home's own: the usage button, and the computer switcher, or with several computers the strip
+  /// Home's own: Library and the usage button, and the computer switcher, or with several computers the strip
   /// of them under the bar.
   func homeTopBar(marks: [HomeHostMark]) -> some View {
     modifier(HomeTopBarModifier(marks: marks))
@@ -222,32 +236,6 @@ private struct TabTopBarModifier<Actions: View>: ViewModifier {
   func body(content: Content) -> some View {
     content
       .toolbar(.hidden, for: .navigationBar)
-      .overlay(alignment: .bottom) {
-        // Soft bottom-edge feather for the iOS 26+ floating glass tab bar without darkening lower
-        // content. Anchor inside a zero-height safe-area clip box (matching TabTopBarScrollMask)
-        // so the gradient stays flush to the physical bottom edge and never floats with a hard
-        // horizontal seam above the tab bar if `.ignoresSafeArea(.container, edges: .bottom)`
-        // collapses during sheet/keyboard transitions or minimized tab bar states.
-        if #available(iOS 26.0, *) {
-          Color.clear
-            .overlay(alignment: .bottom) {
-              LinearGradient(
-                stops: [
-                  .init(color: ground.opacity(0), location: 0),
-                  .init(color: ground.opacity(0.28), location: 0.55),
-                  .init(color: ground.opacity(0.65), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-              )
-              .frame(height: 44)
-            }
-            .clipped()
-            .ignoresSafeArea(.container, edges: .bottom)
-            .frame(height: 0)
-            .allowsHitTesting(false)
-        }
-      }
       .onScrollGeometryChange(for: Bool.self) {
         $0.contentOffset.y + $0.contentInsets.top > 4
       } action: { _, now in

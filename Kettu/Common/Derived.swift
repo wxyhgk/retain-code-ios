@@ -38,8 +38,8 @@ final class Derived<Value: Equatable> {
   }
 }
 
-/// A page made without anything given to it, such as a tab's root. The tabs draw again for a dot on
-/// one of them, and a page is not drawn again with them: the objects its state starts from are new
+/// A page made without anything given to it, such as Home. What stands around it draws again for a
+/// request that waits, and the page is not drawn again with it: the objects its state starts from are new
 /// each time it is made, which SwiftUI takes for a change.
 struct StandingPage<Page: View>: View, Equatable {
   @ViewBuilder let page: () -> Page

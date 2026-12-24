@@ -10,7 +10,7 @@ extension AppModel {
     if let id, host(id)?.needsKettuUpdate == true { open(.host(id)) }
   }
 
-  /// How many things wait for you on each computer, as the bar over the tabs counts them.
+  /// How many things wait for you on each computer, as the bar at the foot of Home counts them.
   var waitingByComputer: [String: Int] { requests.digest(in: self).byComputer }
 
   /// The chosen computer as the picker checks it, nil for All.
@@ -81,18 +81,11 @@ struct ComputerScope: View {
   var body: some View {
     let host = app.hostFilter.flatMap(app.host) ?? (app.hosts.count == 1 ? app.hosts.first : nil)
     PopButton(items: menu, primary: { picking = true }) {
-      HStack(spacing: 7) {
-        if let host {
-          HostIcon(host.info, size: 16, relativeTo: .subheadline)
-            .opacity(host.signal == .offline ? 0.45 : 1)
-            .fixedSize()
-          Text(verbatim: host.displayName).lineLimit(1).truncationMode(.tail)
-          ComputerDot(host: host, size: 7).fixedSize()
-        } else {
-          Image(icon: .layers).font(Typography.icon(18)).fixedSize()
-          Text("All").lineLimit(1).fixedSize()
-        }
-        Image(icon: .unfoldMore).font(Typography.icon(14)).foregroundStyle(Palette.ink3).fixedSize()
+      // Whole where it fits, cut short where enough of it stays to tell, and gone in a narrow list.
+      ViewThatFits(in: .horizontal) {
+        label(host) { $0.fixedSize() }
+        label(host) { $0.frame(minWidth: 56, idealWidth: 56, maxWidth: .infinity, alignment: .leading) }
+        label(host) { _ in EmptyView() }
       }
       .font(Typography.scaled(16, .medium, relativeTo: .callout))
       .foregroundStyle(Palette.ink)
@@ -106,6 +99,23 @@ struct ComputerScope: View {
     .drawer(isPresented: $picking) { ComputerDrawer() }
     .accessibilityLabel(Text("Computers"))
     .accessibilityValue(host.map { Text(verbatim: $0.displayName) } ?? Text("All computers"))
+  }
+
+  private func label(_ host: HostModel?, @ViewBuilder name: (Text) -> some View) -> some View {
+    HStack(spacing: 7) {
+      if let host {
+        HostIcon(host.info, size: 16, relativeTo: .subheadline)
+          .opacity(host.signal == .offline ? 0.45 : 1)
+          .fixedSize()
+        name(Text(verbatim: host.displayName))
+        ComputerDot(host: host, size: 7).fixedSize()
+      } else {
+        Image(icon: .layers).font(Typography.icon(18)).fixedSize()
+        Text("All").fixedSize()
+      }
+      Image(icon: .unfoldMore).font(Typography.icon(14)).foregroundStyle(Palette.ink3).fixedSize()
+    }
+    .lineLimit(1)
   }
 
   private func menu() -> [PopItem] {
@@ -135,8 +145,9 @@ struct ComputerScope: View {
 
 /// Every computer with how it is reached, what runs and waits there and how busy it is; pulled up
 /// it says more. Many computers show as a grid that takes no scrolling, with those rows under it
-/// once it is pulled up. A tap shows that computer's lists in every tab. What the list on Home
-/// shows and adding a computer stand at the top.
+/// once it is pulled up. A tap shows that computer's lists in every tab, or opens the page of the
+/// only one; the button at a row's end opens its page, terminal and files, and the last row what
+/// spans every computer. What the list on Home shows and adding a computer stand at the top.
 struct ComputerDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
@@ -168,6 +179,7 @@ struct ComputerDrawer: View {
         VStack(spacing: 10) {
           if many {
             card { grid(hosts, picked: picked) }
+            manage
           } else if several {
             card {
               choice(nil, on: picked == nil) { all(hosts, needs: waiting.values.reduce(0, +), on: picked == nil) }
@@ -178,13 +190,23 @@ struct ComputerDrawer: View {
               if host.id != hosts.first?.id {
                 Palette.line.frame(height: 0.5).padding(.leading, 48)
               }
-              choice(host.id, on: several && picked == host.id) {
-                ComputerDrawerRow(
-                  host: host, needs: waiting[host.id] ?? 0, on: several && picked == host.id, full: full)
+              ZStack(alignment: .topTrailing) {
+                choice(host.id, on: several && picked == host.id) {
+                  ComputerDrawerRow(
+                    host: host, needs: waiting[host.id] ?? 0, on: several && picked == host.id, full: full)
+                }
+                .contextMenu { order(host) }
+                PopButton(items: { places(on: host) }) {
+                  Image(icon: .more).font(Typography.icon(18)).foregroundStyle(Palette.ink3)
+                    .frame(width: 44, height: 40).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 4)
+                .accessibilityLabel("More on \(host.displayName)")
               }
-              .contextMenu { order(host) }
             }
           }
+          if several && !many { manage }
           if !several {
             Text("Add another computer to see its sessions here too.")
               .font(Typography.facts).foregroundStyle(Palette.ink3)
@@ -222,16 +244,51 @@ struct ComputerDrawer: View {
     let bottom: CGFloat = 46
     if many {
       let lines = CGFloat((hosts.count + Self.columns) / Self.columns)
-      return .half(72 + lines * 98 + 26 + bottom, tall: 2000)
+      return .half(72 + lines * 98 + 26 + Self.manageHeight + bottom, tall: 2000)
     }
     let measured = hosts.count { $0.state.isConnected && $0.load.offered }
     let plain = CGFloat(hosts.count - measured) * 59
-    let half = 72 + 66 + CGFloat(measured) * 93 + plain + bottom
-    let tall = 72 + 66 + CGFloat(measured) * 133 + plain + bottom
+    let half = 72 + 66 + CGFloat(measured) * 93 + plain + Self.manageHeight + bottom
+    let tall = 72 + 66 + CGFloat(measured) * 133 + plain + Self.manageHeight + bottom
     return .half(min(half, 480), tall: tall)
   }
 
   private static let columns = 5
+  /// The last row's card with the gap over it.
+  private static let manageHeight: CGFloat = 68
+
+  /// What spans every computer, on a page of its own.
+  private var manage: some View {
+    card {
+      Button {
+        UserDefaults.standard.set(ComputerChoice.all, forKey: ComputerChoice.key)
+        go(to: .hosts)
+      } label: {
+        DeskRow(Text("Manage computers"), icon: .laptop, note: Text("Updates, network and each one's settings")) {
+          DeskChevron()
+        }
+      }
+      .buttonStyle(RowPressStyle())
+    }
+  }
+
+  /// Where the button at a computer's end goes.
+  private func places(on host: HostModel) -> [PopItem] {
+    var items: [PopItem] = [
+      .row(String(localized: "Open \(host.displayName)"), icon: .laptop) { go(to: .host(host.id)) }
+    ]
+    guard host.state.isConnected else { return items }
+    items.append(.line)
+    items.append(.row(String(localized: "Terminal"), icon: .terminal) { go(to: .hostTerminal(host.id)) })
+    items.append(.row(String(localized: "Files"), icon: .folder) { go(to: .hostFiles(host.id, path: nil)) })
+    if MobileDevicesModel.of(host).offered != false {
+      items.append(.row(String(localized: "Devices"), icon: .phone) { go(to: .hostDevices(host.id)) })
+    }
+    if host.isMine {
+      items.append(.row(String(localized: "Agents"), icon: .robot) { go(to: .manage(host.id, .agents)) })
+    }
+    return items
+  }
 
   private func grid(_ hosts: [HostModel], picked: String?) -> some View {
     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: Self.columns), spacing: 8) {
@@ -263,6 +320,7 @@ struct ComputerDrawer: View {
 
   private func choice<L: View>(_ id: String?, on: Bool, @ViewBuilder label: () -> L) -> some View {
     Button {
+      if let id, !several { return go(to: .host(id)) }
       putAway()
       app.pickComputer(id)
     } label: {
@@ -366,6 +424,8 @@ private struct ComputerDrawerRow: View {
           Spacer(minLength: 8)
           ComputerNeeds(count: needs, on: on)
         }
+        // The row's own button stands at the end of this line, over the ones below.
+        .padding(.trailing, 32)
         HStack(spacing: 6) {
           Group {
             if host.signal == .reconnecting {

@@ -14736,6 +14736,16 @@
         }
       }
     },
+    "Artifacts, workflow tasks, routines and the Marketplace": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产物、工作流需求、定时任务和市场"
+          }
+        }
+      }
+    },
     "As a Markdown file": {
       "localizations": {
         "zh-Hans": {
@@ -16982,6 +16992,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "常见问题和报告问题"
+          }
+        }
+      }
+    },
+    "More on %@": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 的更多操作"
           }
         }
       }
@@ -70100,6 +70120,16 @@
         }
       }
     },
+    "They are also under Routines in Library. A routine %@ runs stays inside what you granted it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "它们也在资料库的“定时任务”里。%@ 运行的定时任务不会超出你给它的授权。"
+          }
+        }
+      }
+    },
     "They are only on this computer.": {
       "localizations": {
         "zh-Hans": {
@@ -73818,6 +73848,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "未命名蜂群"
+          }
+        }
+      }
+    },
+    "Updates, network and each one's settings": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新、网络和每台电脑的设置"
           }
         }
       }
@@ -98018,16 +98058,6 @@
         }
       }
     },
-    "They are also in the Routines tab. A routine %@ runs stays inside what you granted it.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "它们也在“定时任务”标签页里。%@ 运行的定时任务不会超出你给它的授权。"
-          }
-        }
-      }
-    },
     "These rules have no switches.": {
       "localizations": {
         "zh-Hans": {
@@ -104300,16 +104330,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "内存"
-          }
-        }
-      }
-    },
-    "New routine button": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "新建"
           }
         }
       }

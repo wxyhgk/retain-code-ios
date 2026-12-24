@@ -7,12 +7,11 @@ struct LibraryScope: Hashable {
   var project: String?
 }
 
-/// The Library tab: what the agents made, the workflow tasks under way and what the Marketplace
-/// keeps, over every computer.
+/// Library, from its button on Home's bar: what the agents made, the workflow tasks under way, the
+/// routines and what the Marketplace keeps, over every computer.
 struct LibraryView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
-  @Environment(\.splitSidebarVisible) private var besidePage
   @State private var scope = LibraryScope()
   @State private var artifacts = ArtifactsModel()
   @State private var open: MarketOpen?
@@ -22,18 +21,6 @@ struct LibraryView: View {
     let connected = hosts.filter { $0.state.isConnected }
     ScrollView {
       LazyVStack(spacing: 0) {
-        TabTitle(Text("Library")) {
-          if !app.hosts.isEmpty {
-            PopButton {
-              filterItems
-            } label: {
-              TitlePill(filterName, icon: filterIcon, menu: true, tint: Palette.ink2)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Show")
-            .accessibilityValue(filterName)
-          }
-        }
         if app.hosts.isEmpty {
           DeskBlank(
             icon: .library, title: Text("Add a computer"),
@@ -44,6 +31,7 @@ struct LibraryView: View {
         } else {
           LibraryArtifacts(model: artifacts, hosts: hosts, project: scope.project)
           LibraryTasks(hosts: hosts, project: scope.project)
+          LibraryRoutines(hosts: hosts, project: scope.project)
           if scope.project == nil {
             LibraryMarket(hosts: hosts, open: $open)
           }
@@ -54,9 +42,28 @@ struct LibraryView: View {
       .frame(maxWidth: .infinity)
     }
     .deskGround()
-    .tabTopBar(ground: Palette.desk)
+    .kettuNavigationTitle(Text("Library"), subtitle: scope == LibraryScope() ? nil : filterName)
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if !app.hosts.isEmpty {
+        ToolbarItem(placement: .topBarTrailing) {
+          PopButton {
+            filterItems
+          } label: {
+            Image(icon: .sliders)
+              .overlay(alignment: .topTrailing) {
+                if scope != LibraryScope() {
+                  Circle().fill(Palette.control).frame(width: 7, height: 7).offset(x: 3, y: -3)
+                }
+              }
+          }
+          .accessibilityLabel("Show")
+          .accessibilityValue(filterName)
+        }
+      }
+    }
     .modifier(MarketSheets(models: connected.map(MarketplaceModel.of), open: $open))
-    // Read while the tab shows only, so it takes nothing while a page covers it.
+    // Read while the page shows only, so it takes nothing while another covers it.
     .task(id: reads(connected)) {
       guard shows else { return }
       artifacts.seedFromCache(for: connected)
@@ -69,8 +76,7 @@ struct LibraryView: View {
     .sensoryFeedback(.selection, trigger: scope)
   }
 
-  /// On iPad the tab stays in view beside an open page, which covers it only on iPhone.
-  private var shows: Bool { phase == .active && (app.tabRootInFront || besidePage) }
+  private var shows: Bool { phase == .active && app.paths[.home]?.last == .library }
 
   private func reads(_ connected: [HostModel]) -> String {
     "\(shows)|\(connected.map(\.id).joined(separator: ","))"
@@ -89,10 +95,6 @@ struct LibraryView: View {
     }
     if let host = scope.hostId.flatMap(app.host) { return Text(verbatim: host.displayName) }
     return Text("All projects")
-  }
-
-  private var filterIcon: ImageResource? {
-    scope.project != nil ? .folder : scope.hostId.flatMap(app.host) == nil ? .layers : .laptop
   }
 
   private var filterItems: [PopItem] {
@@ -236,6 +238,89 @@ private struct LibraryTasks: View {
         ForEach(shown) { TaskListRow(line: $0) }
       }
     }
+  }
+}
+
+// MARK: Routines
+
+/// The routines that wait for the user or failed, then the next to run.
+private struct LibraryRoutines: View {
+  let hosts: [HostModel]
+  let project: String?
+  @Environment(AppModel.self) private var app
+
+  private struct Entry: Identifiable {
+    let host: HostModel
+    let routine: Routine
+    var id: String { "\(host.id)/\(routine.id)" }
+  }
+
+  var body: some View {
+    let store = app.requests.routines
+    let all = hosts.flatMap { host in
+      (store.lists[host.id]?.routines ?? []).filter { project == nil || $0.projectPath == project }
+        .map { Entry(host: host, routine: $0) }
+    }
+    .sorted { $0.routine.comesBefore($1.routine) }
+    let only = hosts.count == 1 && app.hosts.count > 1 ? hosts[0].id : nil
+    DeskHeader(Text("Routines"), count: all.isEmpty ? nil : all.count) {
+      if !all.isEmpty { DeskLink(Text("See all")) { app.open(.routines(hostId: only)) } }
+    }
+    DeskCard {
+      if !all.isEmpty {
+        ForEach(all.prefix(3)) { entry in
+          Button {
+            app.open(.routine(hostId: entry.host.id, routineId: entry.routine.id))
+          } label: {
+            row(entry)
+          }
+          .buttonStyle(DeskPressStyle())
+          .opacity(entry.host.isOffline ? 0.55 : 1)
+        }
+      } else if hosts.allSatisfy(\.isOffline) {
+        DeskEmpty(text: Text("Shown once a computer is back online."))
+      } else if hosts.contains(where: { store.lists[$0.id]?.routines != nil }) {
+        DeskEmpty(
+          text: Text("Prompts your computers run on a schedule"), action: Text("Start one"),
+          start: { app.open(.routines(hostId: only)) })
+      } else if let error = hosts.lazy.compactMap({ store.lists[$0.id]?.error }).first {
+        DeskEmpty(text: Text(verbatim: error))
+      } else {
+        DeskLoadingRow()
+      }
+    }
+  }
+
+  private func row(_ entry: Entry) -> some View {
+    let routine = entry.routine
+    let (note, tint) = state(routine)
+    return DeskRow(Text(verbatim: routine.name), note: note, noteTint: tint) {
+      RoutineMark(host: entry.host, routine: routine, size: 20)
+    } trail: {
+      DeskChevron(value: next(routine))
+    }
+    .accessibilityElement(children: .combine)
+  }
+
+  private func state(_ routine: Routine) -> (Text, Color) {
+    switch routine.activity {
+    case .waiting: return (Text("Waiting for you"), Palette.att)
+    case .running: return (Text("Running"), Palette.ink3)
+    case .starting: return (Text("Starting"), Palette.ink3)
+    case .queued: return (Text("Queued"), Palette.ink3)
+    case .off, .done: break
+    default:
+      if let last = routine.lastRun, last.status.isFailed {
+        return (Text("Failed: \(RoutineFormat.sentence(RoutineFormat.outcome(last)))"), Palette.danger)
+      }
+    }
+    return (Text(verbatim: RoutineFormat.words(routine.schedule, short: true)), Palette.ink3)
+  }
+
+  private func next(_ routine: Routine) -> Text? {
+    if routine.state == .done { return Text("Done") }
+    if !routine.enabled || routine.state == .off { return Text("Off") }
+    return routine.nextRunAt.map { Text(verbatim: RoutineFormat.soon($0)) }
   }
 }
 

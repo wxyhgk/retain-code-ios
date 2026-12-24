@@ -3,8 +3,8 @@ import Observation
 import SwiftUI
 
 /// The requests waiting for the user on every paired computer, whatever the computer scope: what
-/// the bar over the tab bar and its drawer show, and what Home counts. Kept once for the whole app,
-/// so every tab root reads the same ones.
+/// the bar at the foot of Home and its drawer show, and what Home counts. Kept once for the whole
+/// app, so every page reads the same ones.
 @Observable
 final class RequestStore {
   /// What each waiting session asks, read from its host.
@@ -117,7 +117,7 @@ final class RequestStore {
 }
 
 extension AppModel {
-  /// A tab's root is in front, with no page pushed over it, where the request bar shows.
+  /// Home is in front, with no page pushed over it, where the request bar shows.
   var tabRootInFront: Bool {
     if regular { return selection == nil && (paths[.home]?.isEmpty ?? true) }
     return paths[.home]?.isEmpty ?? true

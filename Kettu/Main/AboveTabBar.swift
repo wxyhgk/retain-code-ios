@@ -1,20 +1,18 @@
 import KettuKit
 import SwiftUI
 
-/// Where the bars at the bottom of each tab's root begin, so what floats over them moves with them:
-/// the tab bar folds as the list scrolls and takes the request bar into its own row, which moves
-/// their top without changing the request bar's height.
+/// Where the bars at the bottom of Home begin, New session's field and the request bar over it, so
+/// what floats over them moves with them.
 @Observable
 final class BottomBars {
   /// The bottom of the window's safe area, in the window.
   fileprivate var floor: CGFloat = 0
-  /// Where each tab root's own content ends, over the tab bar and the request bar. A tab out of
-  /// sight keeps its last one, so each has its own.
+  /// Where a root's own content ends, over New session's field and the request bar.
   fileprivate var tops: [AppSection: CGFloat] = [:]
-  /// The bars last went down, which the system does slower than it brings them back.
+  /// The bars last went down, slower than they come back.
   fileprivate var folding = false
 
-  /// How far the bars reach up from the bottom of the safe area on a tab's root.
+  /// How far the bars reach up from the bottom of the safe area on a root.
   fileprivate func height(_ section: AppSection) -> CGFloat {
     GeometrySafety.nonNegativeFinite(floor - (tops[section] ?? floor))
   }
@@ -39,7 +37,6 @@ private struct AboveTabBar: ViewModifier {
 
   func body(content: Content) -> some View {
     let room = app.tabRootInFront ? (bars?.height(app.section) ?? 0) + 12 : otherwise
-    // The springs the system folds and unfolds the tab bar with, so the two move as one.
     let spring: Animation =
       bars?.folding == true
       ? .spring(response: 0.42, dampingFraction: 0.76) : .spring(response: 0.3, dampingFraction: 0.74)
@@ -63,13 +60,13 @@ private struct TabRootBottom: ViewModifier {
 }
 
 extension View {
-  /// Keeps this, at the bottom of the window, right above the tab bar and the request bar while a
-  /// tab's root is in front, and `otherwise` above the bottom edge on every other page.
+  /// Keeps this, at the bottom of the window, right above New session's field and the request bar
+  /// while Home is in front, and `otherwise` above the bottom edge on every other page.
   func aboveTabBar(otherwise: CGFloat) -> some View {
     modifier(AboveTabBar(otherwise: otherwise))
   }
 
-  /// Measures where the bars at the bottom of this tab root begin.
+  /// Measures where the bars at the bottom of this root begin.
   func measuresTabBar(_ section: AppSection) -> some View {
     modifier(TabRootBottom(section: section))
   }

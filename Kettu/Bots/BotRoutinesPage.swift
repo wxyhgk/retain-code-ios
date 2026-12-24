@@ -28,7 +28,7 @@ struct BotRoutinesPage: View {
       } footer: {
         FormFootnoteMark {
           Text(
-            "They are also in the Routines tab. A routine \(bot.name) runs stays inside what you granted it.")
+            "They are also under Routines in Library. A routine \(bot.name) runs stays inside what you granted it.")
         }
       }
       Section {

@@ -1,29 +1,11 @@
 import KettuKit
 import SwiftUI
 
-/// The four tabs, on iPhone and at the foot of the list on iPad: Home, Library, Routines and
-/// Computers. You is pushed from the account's picture and Usage from the ring on Home's bar.
+/// The one root, filling an iPhone and as the list on iPad: Home, with New session's field at its
+/// foot. Everything else is a page pushed over it from Home's bar: You from the account's picture, the
+/// computers from their drawer, Library and Usage from their buttons. Routines are in Library.
 enum AppSection: Hashable, CaseIterable {
-  case home, library, routines, computers
-
-  /// 与 KettuKit 纯逻辑导航规划器对应的 Tab 枚举。
-  var externalTab: ExternalNavTab {
-    switch self {
-    case .home: .home
-    case .library: .library
-    case .routines: .routines
-    case .computers: .computers
-    }
-  }
-
-  init(_ externalTab: ExternalNavTab) {
-    switch externalTab {
-    case .home: self = .home
-    case .library: self = .library
-    case .routines: self = .routines
-    case .computers: self = .computers
-    }
-  }
+  case home
 }
 
 /// A page any section's stack can push.
@@ -102,6 +84,8 @@ enum AppRoute: Hashable {
   /// A computer's sessions outside any project.
   case noProject(hostId: String)
   /// Every artifact, from the Library.
+  /// What the agents made, the workflow tasks, the routines and the Marketplace.
+  case library
   case artifacts
   /// Every workflow task, from the Library.
   case workflowTasks
@@ -154,8 +138,8 @@ enum AppRoute: Hashable {
   }
 }
 
-/// The whole window: the tabs with pages pushed over them, or, where there is room, the tabs as a
-/// list beside the page.
+/// The whole window: Home with pages pushed over it, or, where there is room, Home as a list beside
+/// the page.
 struct MainView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.horizontalSizeClass) private var sizeClass
@@ -415,6 +399,7 @@ struct RouteView: View {
       }
     case .noProject(let hostId):
       if let host = app.host(hostId) { NoProjectPage(host: host) }
+    case .library: LibraryView()
     case .artifacts: ArtifactsView()
     case .workflowTasks: WorkflowTasksPage()
     case .routines(let hostId): RoutinesView(hostId: hostId)

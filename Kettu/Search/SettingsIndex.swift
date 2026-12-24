@@ -59,6 +59,10 @@ struct SettingsEntry: Identifiable {
         id: "computers", title: String(localized: "Computers"),
         detail: String(localized: "Add, manage and remove your computers"), icon: .computer, route: .hosts),
       .init(
+        id: "library", title: String(localized: "Library"),
+        detail: String(localized: "Artifacts, workflow tasks, routines and the Marketplace"), icon: .library,
+        route: .library),
+      .init(
         id: "routines", title: String(localized: "Routines"),
         detail: String(localized: "Prompts your computers run on a schedule"), icon: .routines,
         route: .routines(hostId: nil)),

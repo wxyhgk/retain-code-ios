@@ -1,7 +1,7 @@
 import KettuKit
 import SwiftUI
 
-/// Which computer the Computers tab shows, kept across launches: a host's id, or every one.
+/// Which computer the Computers page shows, kept across launches: a host's id, or every one.
 enum ComputerChoice {
   static let key = "computersTab.chosen"
   static let all = "all"
@@ -14,8 +14,9 @@ enum ComputerChoice {
   }
 }
 
-/// The Computers tab: a chip per computer with the chosen one's page right under them, and All,
-/// which lists every computer. A single computer needs no chips: the page carries its name.
+/// The Computers page, pushed from the drawer on Home and from search: a chip per computer with the
+/// chosen one's page right under them, and All, which lists every computer. A single computer needs
+/// no chips: the page carries its name.
 struct ComputersTab: View {
   @Environment(AppModel.self) private var app
   @AppStorage(ComputerChoice.key) private var choice = ""
@@ -27,19 +28,6 @@ struct ComputersTab: View {
     let chosen = ComputerChoice.host(choice, in: hosts)
     Form {
       Section {
-        TabTitle(title(only: hosts.count == 1 ? chosen : nil)) {
-          Button {
-            app.open(.addComputer)
-          } label: {
-            TitlePill(Text("Add"), icon: .plus)
-          }
-          .buttonStyle(.plain)
-          .accessibilityLabel("Add a computer")
-        }
-        .padding(.horizontal, -16)
-        // The form starts its first section a little lower than the other tabs' pages.
-        .padding(.top, -10)
-        .formBareRow()
         if hosts.count > 1 {
           ComputerChips(hosts: hosts, chosen: chosen?.id) { id in
             choice = id ?? ComputerChoice.all
@@ -47,7 +35,6 @@ struct ComputersTab: View {
             ComputerMenu(host: host, asking: $asking)
           }
           .padding(.horizontal, -16)
-          .padding(.top, 4)
           // The list of computers starts a card of its own, with a gap over it already.
           .padding(.bottom, chosen == nil ? -10 : 12)
           .formBareRow()
@@ -63,8 +50,17 @@ struct ComputersTab: View {
         AllComputersSections(discovery: discovery) { choice = $0 }
       }
     }
-    .deskForm()
-    .contentMargins(.top, 0, for: .scrollContent)
+    .formPage(hosts.count == 1 ? Text(verbatim: hosts[0].displayName) : Text("Computers"))
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button {
+          app.open(.addComputer)
+        } label: {
+          Image(icon: .plus)
+        }
+        .accessibilityLabel("Add a computer")
+      }
+    }
     .refreshable {
       if let chosen {
         chosen.admin.read()
@@ -73,14 +69,8 @@ struct ComputersTab: View {
         await discovery.read(app)
       }
     }
-    .tabTopBar()
     .computerAsks($asking)
     .pairsComputers(discovery)
-  }
-
-  private func title(only host: HostModel?) -> Text {
-    guard let host else { return Text("Computers") }
-    return Text("\(Text(Image(host: host.info, size: 24)).baselineOffset(-2)) \(Text(verbatim: host.displayName))")
   }
 }
 

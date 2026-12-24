@@ -1,20 +1,9 @@
 import KettuKit
 import SwiftUI
 
-/// Where the request bar goes: the tab bar's own accessory on iOS 26.1 and later, which can be
-/// turned off while nothing waits; above the tab bar on each tab root before that.
-enum RequestBarPlace {
-  static var inTabBar: Bool {
-    if #available(iOS 26.1, *) { true } else { false }
-  }
-}
-
-/// What the request bar says: whose requests wait, how many and their names; in the tab bar's row,
-/// the count alone. With nothing waiting it says what agents posted to look at.
+/// What the request bar says: whose requests wait, how many and their names. With nothing waiting it says what agents posted to look at.
 struct RequestBarLabel: View {
   let items: [NeedItem]
-  /// Squeezed into the tab bar's row once the tab bar is minimized.
-  var inline = false
   @Environment(AppModel.self) private var app
   @Environment(\.dynamicTypeSize) private var type
 
@@ -42,15 +31,13 @@ struct RequestBarLabel: View {
         }
         .font(Typography.scaled(15, .semibold, relativeTo: .subheadline))
         // The bar's height is the system's, so the largest text sizes keep the count alone.
-        if !inline, !type.isAccessibilitySize {
+        if !type.isAccessibilitySize {
           second.font(Typography.scaled(12, relativeTo: .caption)).foregroundStyle(Palette.ink3)
         }
       }
       .lineLimit(1)
       .frame(maxWidth: .infinity, alignment: .leading)
-      if !inline {
-        Image(icon: items.isEmpty ? .chevronRight : .chevronUp).font(Typography.icon(13)).foregroundStyle(Palette.faint)
-      }
+      Image(icon: items.isEmpty ? .chevronRight : .chevronUp).font(Typography.icon(13)).foregroundStyle(Palette.faint)
     }
     .accessibilityElement(children: .combine)
     .accessibilityHint(items.isEmpty ? Text("Shows what agents posted") : Text("Shows the requests"))
@@ -109,79 +96,22 @@ struct RequestBarButton: View {
   }
 }
 
-/// The request bar over the bottom of a tab's root while something waits, where the tab bar has no
-/// accessory to hold it. It covers the list rather than moving it.
-private struct RequestBarInset: ViewModifier {
-  let on: Bool
+/// The request bar over New session's field at the foot of Home, there while something waits.
+struct RequestBarSlot: View {
   @Environment(AppModel.self) private var app
-
-  func body(content: Content) -> some View {
-    let shown = on && app.barShows
-    content
-      .safeAreaInset(edge: .bottom, spacing: 0) {
-        VStack(spacing: 0) {
-          if shown {
-            RequestBarButton()
-              .frame(maxWidth: 560)
-              .padding(.horizontal, 8)
-              .padding(.bottom, 8)
-              .frame(maxWidth: .infinity)
-              .transition(.move(edge: .bottom).combined(with: .opacity))
-          }
-        }
-        .animation(.snappy, value: shown)
-      }
-      .ignoresSafeArea(.keyboard, edges: .bottom)
-  }
-}
-
-/// The request bar in the tab bar's accessory, on every tab root while something waits.
-private struct RequestBarAccessory: ViewModifier {
-  let on: Bool
-  @Environment(AppModel.self) private var app
-
-  func body(content: Content) -> some View {
-    if #available(iOS 26.1, *) {
-      // Because `NavigationStack` wraps `TabView`, pushed screens already cover the tab bar and
-      // its accessory. Keeping the accessory enabled while requests wait lets it slide back with
-      // the Tab Dock from frame 0 during interactive swipe-back instead of snapping in on release.
-      let shown = on && app.barShows
-      content.tabViewBottomAccessory(isEnabled: shown) { AccessoryRequestBar() }
-    } else {
-      content
-    }
-  }
-}
-
-/// The accessory's content: the bar on the system's glass, small once the tab bar is minimized.
-@available(iOS 26.0, *)
-private struct AccessoryRequestBar: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.tabViewBottomAccessoryPlacement) private var placement
 
   var body: some View {
-    let items = app.requests.standing(in: app)
-    let inline = placement == .inline
-    Button {
-      app.openBar(items)
-    } label: {
-      RequestBarLabel(items: items, inline: inline)
-        .padding(.horizontal, inline ? 10 : 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
+    let shown = app.barShows
+    VStack(spacing: 0) {
+      if shown {
+        RequestBarButton()
+          .frame(maxWidth: 560)
+          .padding(.horizontal, 8)
+          .padding(.bottom, 8)
+          .frame(maxWidth: .infinity)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
     }
-    .buttonStyle(.plain)
-  }
-}
-
-extension View {
-  /// The request bar over the bottom of this tab root; `on` is false where the tab bar holds it.
-  func requestBarInset(_ on: Bool = true) -> some View {
-    modifier(RequestBarInset(on: on))
-  }
-
-  /// The request bar in this tab view's bottom accessory, where the system has one that turns off.
-  func requestBarAccessory(_ on: Bool = true) -> some View {
-    modifier(RequestBarAccessory(on: on))
+    .animation(.snappy, value: shown)
   }
 }

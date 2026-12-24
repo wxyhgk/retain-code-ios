@@ -7,7 +7,7 @@ import SwiftUI
 /// - Two columns: list and page. The Workbench comes in on the right as the list slides out on the
 ///   left, so the page keeps its width and a long session is not laid out again.
 /// - One column (an open iPhone Duo or an iPad upright): the page, with the list as a card that
-///   slides over it and the Workbench as a card on the right. With nothing open, the tabs.
+///   slides over it and the Workbench as a card on the right. With nothing open, Home.
 /// - An artifact fills the window.
 struct SplitMain: View {
   @Environment(AppModel.self) private var app
@@ -65,9 +65,10 @@ struct SplitMain: View {
     ZStack(alignment: .leading) {
       HStack(spacing: 0) {
         if docked && hasSideBar {
-          SplitList(barless: true)
+          SplitList()
             .environment(\.horizontalSizeClass, .compact)
             .frame(width: listWidth)
+            .ignoresSafeArea(.keyboard, edges: listKeyboardEdges)
           Palette.line.frame(width: 0.5).ignoresSafeArea()
         } else if docked {
           list(width: listWidth)
@@ -92,15 +93,6 @@ struct SplitMain: View {
       }
       .frame(width: frame.width > 0 ? frame.width : nil, alignment: .leading)
       .offset(x: plan.slidesSidebarOut ? -(listWidth + 0.5) : 0)
-
-      if hasSideBar && plan.showsDockedSidebar && !isArtifactFullScreen {
-        SideTabs()
-          .padding(24)
-          .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-          .ignoresSafeArea()
-          .zIndex(1)
-          .transition(.opacity)
-      }
 
       if plan.showsDrawerSidebar {
         Palette.scrim.ignoresSafeArea()
@@ -185,12 +177,17 @@ struct SplitMain: View {
     } action: {
       hasSideBar = $0
     }
+    // The page's keyboard would cover the foot of the list that slides over it.
+    .onChange(of: listOver) { _, over in
+      guard over else { return }
+      UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+    }
     .kettuKeyboardShortcuts(handlers: shortcuts(plan), showingHelp: $showingShortcuts)
   }
 
   // MARK: The list
 
-  /// The iPhone's tabs as a card with a margin around it.
+  /// The iPhone's Home as a card with a margin around it.
   private func list(width: CGFloat) -> some View {
     let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
     return SplitList()
@@ -202,7 +199,12 @@ struct SplitMain: View {
       .padding([.leading, .vertical], 10)
       .frame(width: width)
       .ignoresSafeArea(.container, edges: .vertical)
+      .ignoresSafeArea(.keyboard, edges: listKeyboardEdges)
   }
+
+  /// The keyboard is the page's, so the list and the field at its foot stay where they are; You in
+  /// the list's column may take it.
+  private var listKeyboardEdges: Edge.Set { app.youInList ? [] : .bottom }
 
   private func showList() {
     withAnimation(.snappy(duration: 0.26)) { listOver = true }
@@ -420,10 +422,9 @@ private struct SplitTouches: UIViewControllerRepresentable {
   }
 }
 
-/// The list: the tabs, with You pushed over them in the list's own column. What You opens goes to
+/// The list: Home, with You pushed over it in the list's own column. What You opens goes to
 /// the page beside it.
 private struct SplitList: View {
-  var barless = false
   @Environment(AppModel.self) private var app
 
   var body: some View {
@@ -436,7 +437,7 @@ private struct SplitList: View {
           if let route = next.last, route != .settings { app.openInPlace(route) }
         })
     ) {
-      RootTabs(barless: barless)
+      RootTabs()
         .navigationDestination(for: AppRoute.self) { _ in
           YouView { app.openInPlace($0) }
         }

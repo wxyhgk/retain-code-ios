@@ -6,7 +6,7 @@
   /// Three computers on fixtures for Routines, for what a test host cannot make: a run waiting on a
   /// command, one at work, routines paused near and at a plan limit, a failure nobody saw, a queued
   /// run, a finished one-time routine, an offline computer, and a run history with a catch-up and a
-  /// failure. A Debug build launched with `-KettuGallery routines` opens the Routines tab on the
+  /// failure. A Debug build launched with `-KettuGallery routines` opens Library with the routines of the
   /// first computer, `routines-all` on all three and `routines-empty` on one with none yet. None of
   /// it is in a Release build.
   enum RoutinesGallery {

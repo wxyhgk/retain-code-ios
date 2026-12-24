@@ -1,15 +1,13 @@
 import KettuKit
 import SwiftUI
 
-/// The Routines tab: every routine on every computer as a card with its past runs, what waits or
-/// failed first and those that are off last. Pushed from a computer's page it shows that one's.
+/// Every routine on every computer as a card with its past runs, what waits or failed first and
+/// those that are off last. Pushed from a computer's page it shows that one's.
 struct RoutinesView: View {
   /// One computer's routines, from its page; nil for every computer.
   var hostId: String?
-  /// The tab's root, under the tabs' own top bar.
-  var root = false
   @Environment(AppModel.self) private var app
-  /// The computer the chips narrow the tab to.
+  /// The computer the chips narrow the page to.
   @State private var only: String?
   @State private var deleting: (host: HostModel, routine: Routine)?
 
@@ -30,40 +28,14 @@ struct RoutinesView: View {
 
   private func entries(on hosts: [HostModel]) -> [Entry] {
     hosts.flatMap { host in (store.lists[host.id]?.routines ?? []).map { Entry(host: host, routine: $0) } }
-      .sorted { a, b in
-        let (x, y) = (rank(a), rank(b))
-        if x != y { return x < y }
-        let (s, t) = (a.routine.nextRunAt ?? .infinity, b.routine.nextRunAt ?? .infinity)
-        return s != t ? s < t : a.routine.name.localizedStandardCompare(b.routine.name) == .orderedAscending
-      }
-  }
-
-  /// What waits, what failed, what is at work, the rest by their next run, then those that are off.
-  private func rank(_ entry: Entry) -> Int {
-    switch entry.routine.activity {
-    case .waiting: return 0
-    case .off, .done: return 4
-    case .running, .starting, .queued: return 2
-    default: return entry.routine.lastRun?.status.isFailed == true ? 1 : 3
-    }
+      .sorted { $0.routine.comesBefore($1.routine) }
   }
 
   var body: some View {
     let list = entries(on: hosts)
     ScrollView {
       LazyVStack(spacing: 0) {
-        if root {
-          TabTitle(Text("Routines")) {
-            if canAdd {
-              Button(action: { add(nil) }) {
-                TitlePill(Text(LocalizedStringResource("New routine button", defaultValue: "New")), icon: .plus)
-              }
-              .buttonStyle(.plain)
-              .accessibilityLabel("New routine")
-            }
-          }
-          chips
-        }
+        if hostId == nil { chips }
         if app.hosts.isEmpty {
           DeskBlank(
             icon: .routines, title: Text("Add a computer"),
@@ -78,13 +50,13 @@ struct RoutinesView: View {
         }
         notes(list)
       }
-      .padding(.top, root ? 0 : 8)
+      .padding(.top, 8)
       .padding(.bottom, 24)
       .frame(maxWidth: 760)
       .frame(maxWidth: .infinity)
     }
     .deskGround()
-    .modifier(RoutinesBar(root: root, host: hostId.flatMap(app.host), add: canAdd ? { add(nil) } : nil))
+    .modifier(RoutinesBar(host: hostId.flatMap(app.host), add: canAdd ? { add(nil) } : nil))
     .refreshable {
       for host in hosts where host.state.isConnected { await store.load(host) }
     }
@@ -193,27 +165,41 @@ struct RoutinesView: View {
   }
 }
 
-/// The tab's own top bar, or a pushed page's title with New routine at the right.
+/// The page's title with New routine at the right.
 private struct RoutinesBar: ViewModifier {
-  let root: Bool
   let host: HostModel?
   let add: (() -> Void)?
 
   func body(content: Content) -> some View {
-    if root {
-      content.tabTopBar(ground: Palette.desk)
-    } else {
-      content
-        .kettuNavigationTitle(Text("Routines"), subtitle: host.map { Text(verbatim: $0.displayName) })
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-          if let add {
-            ToolbarItem(placement: .topBarTrailing) {
-              Button(action: add) { Image(icon: .plus) }.accessibilityLabel("New routine")
-            }
+    content
+      .kettuNavigationTitle(Text("Routines"), subtitle: host.map { Text(verbatim: $0.displayName) })
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        if let add {
+          ToolbarItem(placement: .topBarTrailing) {
+            Button(action: add) { Image(icon: .plus) }.accessibilityLabel("New routine")
           }
         }
+      }
+  }
+}
+
+extension Routine {
+  /// What waits, what failed, what is at work, the rest by their next run, then those that are off.
+  private var rank: Int {
+    switch activity {
+    case .waiting: 0
+    case .off, .done: 4
+    case .running, .starting, .queued: 2
+    default: lastRun?.status.isFailed == true ? 1 : 3
     }
+  }
+
+  /// The order the lists of routines show them in.
+  func comesBefore(_ other: Routine) -> Bool {
+    if rank != other.rank { return rank < other.rank }
+    let (mine, theirs) = (nextRunAt ?? .infinity, other.nextRunAt ?? .infinity)
+    return mine != theirs ? mine < theirs : name.localizedStandardCompare(other.name) == .orderedAscending
   }
 }
 

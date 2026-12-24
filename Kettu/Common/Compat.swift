@@ -162,16 +162,6 @@ extension View {
     )
   }
 
-  /// 兼容 iOS 26 向下滚动收起底栏；iOS 18 不支持该行为，保持原样。
-  @ViewBuilder
-  func kettuTabBarMinimizeOnScrollDown() -> some View {
-    if #available(iOS 26.0, *) {
-      tabBarMinimizeBehavior(.onScrollDown)
-    } else {
-      self
-    }
-  }
-
   /// Reports changes to the system vertical bar edge (`toolbarVerticalEdge`) on iOS 27.1+ outer
   /// displays at this view's position in the navigation hierarchy, while remaining
   /// source-compatible with Xcode 26 / Swift 6.3 and Xcode 27.0 / Swift 6.4.0 toolchains.

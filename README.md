@@ -62,7 +62,7 @@ Kettu for iOS & iPadOS is free and open source. Everything on your own local net
 
 ### Every Computer, One Inbox — Built for Quick Decisions
 
-- **Needs-you first**: Sessions across all your computers and dev servers land in one place, and every permission approval or agent question waits in a bar above the tab bar on every tab, answered in a sheet without leaving the page.
+- **Needs-you first**: Sessions across all your computers and dev servers land in one place, and every permission approval or agent question waits in a bar at the foot of Home, right above the field you start a new session from, answered in a sheet without leaving the page.
 - **Live streaming & inline approvals**: Watch replies, tool steps, syntax-highlighted code diffs, and interactive in-session GenUI cards stream in real time. Approve or deny commands, answer multi-step questions, or approve plans with one tap.
 - **Desktop-grade composer**: Pick models, reasoning effort, and permission modes, track remaining context, attach photos and files, queue follow-ups, steer a running turn, or fork from any reply.
 
@@ -71,8 +71,8 @@ Kettu for iOS & iPadOS is free and open source. Everything on your own local net
 - **Bots workbench**: Tap a Bot on Home to land in its main chat, follow the jobs it handed out, and set its role, memory, access and channels such as Telegram, Feishu / Lark, and GitHub from its name.
 - **Visual workflows**: Follow multi-stage agent pipelines on a timeline or interactive flowchart canvas and step in at human review gates.
 - **Panels beside the thread**: Browse project files, inspect Git diffs, open an interactive VT100 terminal (`SwiftTerm`), preview remote device screens, and check sub-sessions without leaving the conversation.
-- **Library, Routines & Usage**: Open sandboxed interactive artifacts, workflow tasks and the Marketplace on the **Library** tab, manage scheduled runs on the **Routines** tab, and check plan quota, token spend and daily cost on the **Usage** page.
-- **Computers**: Each computer has its own page on the **Computers** tab with its load, connection, agents, models, storage and settings.
+- **Library, Routines & Usage**: Open sandboxed interactive artifacts, workflow tasks, scheduled **Routines** and the Marketplace in **Library**, a button at the top of Home, and check plan quota, token spend and daily cost on the **Usage** page.
+- **Computers**: Each computer has its own page, opened from the computers at the top of **Home**, with its load, connection, agents, models, storage and settings.
 
 ### Native Apple Platform Integration
 

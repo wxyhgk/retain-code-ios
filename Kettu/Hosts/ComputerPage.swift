@@ -1,8 +1,7 @@
 import KettuKit
 import SwiftUI
 
-/// One computer's page, pushed from anywhere outside the Computers tab: the same page the tab
-/// shows under its chips.
+/// One computer's page: the same page Computers shows under its chips.
 struct HostView: View {
   let host: HostModel
   @Environment(AppModel.self) private var app

@@ -100,7 +100,7 @@ private struct PairsComputers: ViewModifier {
   private func reread() { Task { await discovery.read(app) } }
 }
 
-/// All, on the Computers tab: every computer with how it is reached and loaded and what runs on
+/// All, on the Computers page: every computer with how it is reached and loaded and what runs on
 /// it, what spans them, and the account's other computers to connect.
 struct AllComputersSections: View {
   let discovery: ComputerDiscovery

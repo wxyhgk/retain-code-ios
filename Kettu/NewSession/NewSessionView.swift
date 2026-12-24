@@ -14,6 +14,12 @@ struct NewSessionTarget: Identifiable, Hashable {
   /// with it once its host is connected.
   var draft = ""
   var files: [SharedFile] = []
+  /// Asked for from a field, so the keyboard comes up on iPad as well.
+  var typing = false
+  /// Opens on choosing what to attach instead of on the keyboard.
+  var attach: Attach?
+
+  enum Attach { case photos, camera, files }
 
   static func == (a: NewSessionTarget, b: NewSessionTarget) -> Bool { a.id == b.id }
   func hash(into hasher: inout Hasher) { hasher.combine(id) }
@@ -57,6 +63,7 @@ struct NewSessionView: View {
   /// Whether the box is kept on this device as New session's draft.
   @State private var keeping = Keeping.notYet
   @State private var sharedAdded = false
+  @State private var attachAsked = false
   @State private var choosingPhotos = false
   @State private var takingPhoto = false
   @State private var choosingFiles = false
@@ -234,6 +241,7 @@ struct NewSessionView: View {
         Text(failure ?? "")
       }
       .attachmentPickers(attachments, photos: $choosingPhotos, camera: $takingPhoto, files: $choosingFiles)
+      .task(id: attachments != nil) { await attachAskedFor() }
       .drawer(item: $picking) { choice in
         if let host { stepSheet(choice, host: host) }
       }
@@ -433,7 +441,22 @@ struct NewSessionView: View {
       prompt = target.draft
     }
     settle()
-    if UIDevice.current.userInterfaceIdiom == .phone, Self.hasRoomForKeyboard { focused = true }
+    let types = target.typing || UIDevice.current.userInterfaceIdiom == .phone
+    if target.attach == nil, types, Self.hasRoomForKeyboard { focused = true }
+  }
+
+  /// Opens the picker the page was asked for with, once its computer takes attachments.
+  private func attachAskedFor() async {
+    guard let attach = target.attach, attachments != nil, !attachAsked else { return }
+    // A picker presented while the page still slides in is dropped.
+    try? await Task.sleep(for: .milliseconds(500))
+    guard !Task.isCancelled else { return }
+    attachAsked = true
+    switch attach {
+    case .photos: choosingPhotos = true
+    case .camera: takingPhoto = true
+    case .files: choosingFiles = true
+    }
   }
 
   /// Fills in the computer, project and agent: those asked for, else those of the last session the

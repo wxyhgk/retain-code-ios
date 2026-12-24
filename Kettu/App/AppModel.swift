@@ -587,10 +587,10 @@ final class AppModel {
                   : FlowGallery.isOn
                     ? FlowGallery.hosts() : HomeGallery.isOn ? HomeGallery.hosts() : ComputersGallery.hosts()
         if UsageGallery.isOn { paths[.home] = [.usage(hostId: nil)] }
-        if ArtifactsGallery.isOn { section = .library }
+        if ArtifactsGallery.isOn { paths[.home] = [.library] }
         allHosts.forEach { $0.app = self }
         phase = .main
-        if RoutinesGallery.isOn { section = .routines }
+        if RoutinesGallery.isOn { paths[.home] = [.library] }
         if HomeGallery.isOn { HomeGallery.stage(self) }
         if YouGallery.isOn { YouGallery.stage(self) }
         if SessionBench.isOn { SessionBench.shared.start(in: self) }
@@ -1233,7 +1233,7 @@ final class AppModel {
     }
 
     let action = ExternalNavigationPlanner.planSession(
-      currentTab: section.externalTab,
+      currentTab: externalTab,
       currentStacks: externalStacks(),
       hostId: hostId,
       sessionId: sessionId,
@@ -1276,7 +1276,7 @@ final class AppModel {
     let projectPath = host.tasks[taskId]?.projectPath
     let projectKnown = projectPath.map { isActiveProject(host: host, path: $0) } ?? false
     let action = ExternalNavigationPlanner.planTask(
-      currentTab: section.externalTab,
+      currentTab: externalTab,
       currentStacks: externalStacks(),
       hostId: hostId,
       taskId: taskId,
@@ -1295,14 +1295,14 @@ final class AppModel {
     paths[.home] = [.usage(hostId: scoped ? hostId : nil)]
   }
 
-  /// 外部入口打开例行任务页：优先切到 Routines Tab 根页，仅在当前筛选为其他电脑时压入单主机页。
+  /// 外部入口打开例行任务页：压在首页之上，仅在当前筛选为其他电脑时限定到那一台。
   func openExternalRoutines(hostId: String?) {
     pendingExternalBackfill = nil
     let needsScopedPush = ExternalNavigationPlanner.needsHostScopedPush(
       targetHostId: hostId, currentHostFilter: hostFilter)
-    section = .routines
+    section = .home
     if selection != nil { selection = nil }
-    paths[.home] = needsScopedPush ? [.routines(hostId: hostId)] : []
+    paths[.home] = [.routines(hostId: needsScopedPush ? hostId : nil)]
   }
 
   /// 冷启动时因缺少本地缓存而先以单层打开的外部会话，在拉取到摘要或详情后静默补齐所属父级页。
@@ -1331,7 +1331,7 @@ final class AppModel {
     }
     guard
       let planned = ExternalNavigationPlanner.backfillSession(
-        tab: pending.section.externalTab,
+        tab: externalTab,
         currentStack: currentStack.map(\.externalRoute),
         context: context,
         projectStyle: homeProjectStyle)
@@ -1371,24 +1371,32 @@ final class AppModel {
     switch action {
     case .keepCurrent:
       return
-    case .replace(let tab, let plannedStack, let needsBackfill):
+    case .replace(_, let plannedStack, let needsBackfill):
       UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-      let targetSection = AppSection(tab)
-      let existingStack = section == targetSection ? (paths[.home] ?? []) : []
-      let resolved = resolveAppRoutes(plannedStack, preservingFrom: existingStack)
-      section = targetSection
+      let resolved = resolveAppRoutes(plannedStack, preservingFrom: paths[.home] ?? [])
+      section = .home
       paths[.home] = resolved
       if needsBackfill, let backfillSession {
         pendingExternalBackfill = PendingExternalBackfill(
-          section: targetSection, hostId: backfillSession.hostId, sessionId: backfillSession.sessionId)
+          section: .home, hostId: backfillSession.hostId, sessionId: backfillSession.sessionId)
       } else {
         pendingExternalBackfill = nil
       }
     }
   }
 
+  /// The tab the planner knows the open pages under. All of them open over Home, from Library or
+  /// not, and to it Library and the routines are tabs of their own.
+  private var externalTab: ExternalNavTab {
+    let path = paths[.home] ?? []
+    switch path.first(where: { $0 != .library }) {
+    case .routines?, .routine?, .routineRun?: return .routines
+    default: return path.first == .library ? .library : .home
+    }
+  }
+
   private func externalStacks() -> [ExternalNavTab: [ExternalNavRoute]] {
-    [section.externalTab: (paths[.home] ?? []).map(\.externalRoute)]
+    [externalTab: (paths[.home] ?? []).map(\.externalRoute)]
   }
 
   /// 将纯逻辑规划结果还原为真实 `AppRoute` 数组，并无损保留与现有栈重合的前缀节点。
