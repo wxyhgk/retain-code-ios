@@ -84,10 +84,9 @@ struct SplitMain: View {
         }
         if plan.showsDockedColumn3 {
           Palette.line.frame(width: 0.5).ignoresSafeArea()
-          TabletWorkbenchColumn(context: column3Context, state: workbench, floating: false)
+          // The column's room; the column itself lies over it.
+          Palette.desk.ignoresSafeArea()
             .frame(width: CGFloat(plan.workbenchWidth))
-            .background(Palette.desk.ignoresSafeArea())
-            .environment(\.horizontalSizeClass, .compact)
             .transition(.identity)
         }
       }
@@ -115,16 +114,24 @@ struct SplitMain: View {
           .transition(.move(edge: .leading))
       }
 
-      if plan.showsFloatingColumn3 {
-        TabletWorkbenchColumn(context: column3Context, state: workbench, floating: true)
-          .frame(width: min(CGFloat(plan.workbenchWidth), max(300, frame.width - 32)))
+      if plan.showsDockedColumn3 || plan.showsFloatingColumn3 {
+        // One view docked and floating, so turning the iPad keeps the page open in it and its edits.
+        let floating = plan.showsFloatingColumn3
+        TabletWorkbenchColumn(context: column3Context, state: workbench, floating: floating)
+          .frame(
+            width: floating
+              ? min(CGFloat(plan.workbenchWidth), max(300, frame.width - 32)) : CGFloat(plan.workbenchWidth)
+          )
           .environment(\.horizontalSizeClass, .compact)
-          .padding(.top, 8)
-          .padding(.bottom, 10)
-          .padding(.trailing, 10)
+          .padding(.top, floating ? 8 : 0)
+          .padding(.bottom, floating ? 10 : 0)
+          .padding(.trailing, floating ? 10 : 0)
           .frame(maxWidth: .infinity, alignment: .trailing)
-          .zIndex(12)
-          .transition(.move(edge: .trailing).combined(with: .opacity))
+          .zIndex(floating ? 12 : 0)
+          .transition(
+            floating
+              ? .move(edge: .trailing).combined(with: .opacity)
+              : plan.shouldAnimateColumn3Transition ? .move(edge: .trailing) : .identity)
       }
     }
     // The row of columns can be wider than the window; the window is what is measured.

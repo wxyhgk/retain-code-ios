@@ -226,7 +226,8 @@ struct TabletWorkbenchColumn: View {
   }
 
   var body: some View {
-    let content = VStack(spacing: 0) {
+    let shape = RoundedRectangle(cornerRadius: floating ? 22 : 0, style: .continuous)
+    VStack(spacing: 0) {
       if !usesPanelNavigationBar {
         header
         Rectangle().fill(Palette.line).frame(height: 0.5)
@@ -234,19 +235,11 @@ struct TabletWorkbenchColumn: View {
       bodyContent
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-    .background(Palette.desk)
-
-    if floating {
-      content
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay {
-          RoundedRectangle(cornerRadius: 22, style: .continuous)
-            .strokeBorder(Palette.line, lineWidth: 0.5)
-        }
-        .shadow(color: .black.opacity(0.18), radius: 24, y: 10)
-    } else {
-      content
-    }
+    // Docked it reaches the window's edges, floating it ends at the card's.
+    .background { Palette.desk.ignoresSafeArea(edges: floating ? [] : .all) }
+    .clipShape(DockedShape(card: shape, clips: floating))
+    .overlay { shape.strokeBorder(Palette.line, lineWidth: floating ? 0.5 : 0).allowsHitTesting(false) }
+    .shadow(color: .black.opacity(floating ? 0.18 : 0), radius: floating ? 24 : 0, y: floating ? 10 : 0)
   }
 
   @ViewBuilder private var header: some View {
@@ -410,6 +403,15 @@ struct TabletWorkbenchColumn: View {
     }
     .padding(32)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+  }
+}
+
+/// The floating card's outline, or one wide enough to cut nothing off in the safe areas.
+private struct DockedShape: Shape {
+  let card: RoundedRectangle
+  let clips: Bool
+  nonisolated func path(in rect: CGRect) -> Path {
+    clips ? card.path(in: rect) : Path(rect.insetBy(dx: 0, dy: -200))
   }
 }
 
