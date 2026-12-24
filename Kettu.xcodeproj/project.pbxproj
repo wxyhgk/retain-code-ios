@@ -7,16 +7,20 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A00000000000000000000001 /* KettuKit in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000020 /* KettuKit */; };
+		A00000000000000000000001 /* KettuKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; };
 		A00000000000000000000022 /* KettuHighlight in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000024 /* KettuHighlight */; };
 		A00000000000000000000023 /* KettuTerminal in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000025 /* KettuTerminal */; };
-		A00000000000000000000026 /* KettuP2P in Frameworks */ = {isa = PBXBuildFile; productRef = A00000000000000000000027 /* KettuP2P */; };
-		B00000000000000000000001 /* KettuKit in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000021 /* KettuKit */; };
-		B00000000000000000000002 /* KettuKit in Frameworks */ = {isa = PBXBuildFile; productRef = B00000000000000000000022 /* KettuKit */; };
+		A00000000000000000000026 /* libKettuP2P.a in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000012 /* libKettuP2P.a */; };
+		B00000000000000000000001 /* KettuKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; };
+		B00000000000000000000002 /* KettuKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; };
 		B00000000000000000000003 /* KettuWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B00000000000000000000011 /* KettuWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B00000000000000000000004 /* KettuShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B00000000000000000000012 /* KettuShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		C00000000000000000000001 /* KettuKit in Frameworks */ = {isa = PBXBuildFile; productRef = C00000000000000000000021 /* KettuKit */; };
+		C00000000000000000000001 /* KettuKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; };
 		C00000000000000000000003 /* KettuNotifications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C00000000000000000000011 /* KettuNotifications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		D00000000000000000000001 /* KettuKit.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		D00000000000000000000002 /* libdatachannel in Frameworks */ = {isa = PBXBuildFile; productRef = D00000000000000000000021 /* libdatachannel */; };
+		D00000000000000000000003 /* libdatachannel in Frameworks */ = {isa = PBXBuildFile; productRef = D00000000000000000000022 /* libdatachannel */; };
+		D00000000000000000000004 /* KettuKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = D00000000000000000000011 /* KettuKit.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,6 +45,48 @@
 			remoteGlobalIDString = C00000000000000000000031;
 			remoteInfo = KettuNotifications;
 		};
+		D00000000000000000000071 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000031;
+			remoteInfo = KettuKit;
+		};
+		D00000000000000000000072 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000031;
+			remoteInfo = KettuKit;
+		};
+		D00000000000000000000073 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000031;
+			remoteInfo = KettuKit;
+		};
+		D00000000000000000000074 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000031;
+			remoteInfo = KettuKit;
+		};
+		D00000000000000000000075 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000032;
+			remoteInfo = KettuP2P;
+		};
+		D00000000000000000000076 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A00000000000000000000011 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D00000000000000000000031;
+			remoteInfo = KettuKit;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -57,6 +103,17 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000005 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				D00000000000000000000001 /* KettuKit.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -64,6 +121,8 @@
 		B00000000000000000000011 /* KettuWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KettuWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		B00000000000000000000012 /* KettuShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KettuShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C00000000000000000000011 /* KettuNotifications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KettuNotifications.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000011 /* KettuKit.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = KettuKit.framework; sourceTree = BUILT_PRODUCTS_DIR; };
+		D00000000000000000000012 /* libKettuP2P.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libKettuP2P.a; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -180,6 +239,18 @@
 			path = KettuNotifications;
 			sourceTree = "<group>";
 		};
+		D00000000000000000000013 /* KettuKit */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = KettuKit;
+			path = Packages/KettuKit/Sources/KettuKit;
+			sourceTree = "<group>";
+		};
+		D00000000000000000000014 /* KettuP2P */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			name = KettuP2P;
+			path = Packages/KettuKit/Sources/KettuP2P;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -187,10 +258,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A00000000000000000000001 /* KettuKit in Frameworks */,
+				A00000000000000000000001 /* KettuKit.framework in Frameworks */,
 				A00000000000000000000022 /* KettuHighlight in Frameworks */,
 				A00000000000000000000023 /* KettuTerminal in Frameworks */,
-				A00000000000000000000026 /* KettuP2P in Frameworks */,
+				A00000000000000000000026 /* libKettuP2P.a in Frameworks */,
+				D00000000000000000000002 /* libdatachannel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -198,7 +270,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B00000000000000000000001 /* KettuKit in Frameworks */,
+				B00000000000000000000001 /* KettuKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -206,7 +278,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B00000000000000000000002 /* KettuKit in Frameworks */,
+				B00000000000000000000002 /* KettuKit.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -214,7 +286,23 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C00000000000000000000001 /* KettuKit in Frameworks */,
+				C00000000000000000000001 /* KettuKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000042 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000045 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D00000000000000000000004 /* KettuKit.framework in Frameworks */,
+				D00000000000000000000003 /* libdatachannel in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -228,6 +316,8 @@
 				B00000000000000000000013 /* KettuWidgets */,
 				B00000000000000000000014 /* KettuShare */,
 				C00000000000000000000013 /* KettuNotifications */,
+				D00000000000000000000013 /* KettuKit */,
+				D00000000000000000000014 /* KettuP2P */,
 				A00000000000000000000006 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -239,6 +329,8 @@
 				B00000000000000000000011 /* KettuWidgets.appex */,
 				B00000000000000000000012 /* KettuShare.appex */,
 				C00000000000000000000011 /* KettuNotifications.appex */,
+				D00000000000000000000011 /* KettuKit.framework */,
+				D00000000000000000000012 /* libKettuP2P.a */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -253,6 +345,7 @@
 				A00000000000000000000008 /* Sources */,
 				A00000000000000000000004 /* Frameworks */,
 				A00000000000000000000009 /* Resources */,
+				D00000000000000000000005 /* Embed Frameworks */,
 				B00000000000000000000005 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -261,16 +354,17 @@
 				B00000000000000000000061 /* PBXTargetDependency */,
 				B00000000000000000000062 /* PBXTargetDependency */,
 				C00000000000000000000061 /* PBXTargetDependency */,
+				D00000000000000000000061 /* PBXTargetDependency */,
+				D00000000000000000000065 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A00000000000000000000003 /* Kettu */,
 			);
 			name = Kettu;
 			packageProductDependencies = (
-				A00000000000000000000020 /* KettuKit */,
 				A00000000000000000000024 /* KettuHighlight */,
 				A00000000000000000000025 /* KettuTerminal */,
-				A00000000000000000000027 /* KettuP2P */,
+				D00000000000000000000021 /* libdatachannel */,
 			);
 			productName = Kettu;
 			productReference = A00000000000000000000002 /* Kettu.app */;
@@ -287,14 +381,12 @@
 			buildRules = (
 			);
 			dependencies = (
+				D00000000000000000000062 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B00000000000000000000013 /* KettuWidgets */,
 			);
 			name = KettuWidgets;
-			packageProductDependencies = (
-				B00000000000000000000021 /* KettuKit */,
-			);
 			productName = KettuWidgets;
 			productReference = B00000000000000000000011 /* KettuWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -310,14 +402,12 @@
 			buildRules = (
 			);
 			dependencies = (
+				D00000000000000000000063 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B00000000000000000000014 /* KettuShare */,
 			);
 			name = KettuShare;
-			packageProductDependencies = (
-				B00000000000000000000022 /* KettuKit */,
-			);
 			productName = KettuShare;
 			productReference = B00000000000000000000012 /* KettuShare.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -333,17 +423,58 @@
 			buildRules = (
 			);
 			dependencies = (
+				D00000000000000000000064 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				C00000000000000000000013 /* KettuNotifications */,
 			);
 			name = KettuNotifications;
-			packageProductDependencies = (
-				C00000000000000000000021 /* KettuKit */,
-			);
 			productName = KettuNotifications;
 			productReference = C00000000000000000000011 /* KettuNotifications.appex */;
 			productType = "com.apple.product-type.app-extension";
+		};
+		D00000000000000000000031 /* KettuKit */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D00000000000000000000051 /* Build configuration list for PBXNativeTarget "KettuKit" */;
+			buildPhases = (
+				D00000000000000000000041 /* Sources */,
+				D00000000000000000000042 /* Frameworks */,
+				D00000000000000000000043 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D00000000000000000000013 /* KettuKit */,
+			);
+			name = KettuKit;
+			productName = KettuKit;
+			productReference = D00000000000000000000011 /* KettuKit.framework */;
+			productType = "com.apple.product-type.framework";
+		};
+		D00000000000000000000032 /* KettuP2P */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D00000000000000000000052 /* Build configuration list for PBXNativeTarget "KettuP2P" */;
+			buildPhases = (
+				D00000000000000000000044 /* Sources */,
+				D00000000000000000000045 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D00000000000000000000066 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D00000000000000000000014 /* KettuP2P */,
+			);
+			name = KettuP2P;
+			packageProductDependencies = (
+				D00000000000000000000022 /* libdatachannel */,
+			);
+			productName = KettuP2P;
+			productReference = D00000000000000000000012 /* libKettuP2P.a */;
+			productType = "com.apple.product-type.library.static";
 		};
 /* End PBXNativeTarget section */
 
@@ -367,6 +498,12 @@
 					C00000000000000000000031 = {
 						CreatedOnToolsVersion = 27.2;
 					};
+					D00000000000000000000031 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					D00000000000000000000032 = {
+						CreatedOnToolsVersion = 27.2;
+					};
 				};
 			};
 			buildConfigurationList = A00000000000000000000012 /* Build configuration list for PBXProject "Kettu" */;
@@ -381,6 +518,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A00000000000000000000021 /* XCLocalSwiftPackageReference "Packages/KettuKit" */,
+				D00000000000000000000020 /* XCRemoteSwiftPackageReference "libdatachannel-xcframework" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A00000000000000000000006 /* Products */;
@@ -391,6 +529,8 @@
 				B00000000000000000000031 /* KettuWidgets */,
 				B00000000000000000000032 /* KettuShare */,
 				C00000000000000000000031 /* KettuNotifications */,
+				D00000000000000000000031 /* KettuKit */,
+				D00000000000000000000032 /* KettuP2P */,
 			);
 		};
 /* End PBXProject section */
@@ -418,6 +558,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C0000000000000000000000A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000043 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -455,6 +602,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D00000000000000000000041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D00000000000000000000044 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -472,6 +633,36 @@
 			isa = PBXTargetDependency;
 			target = C00000000000000000000031 /* KettuNotifications */;
 			targetProxy = C00000000000000000000071 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000061 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000031 /* KettuKit */;
+			targetProxy = D00000000000000000000071 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000062 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000031 /* KettuKit */;
+			targetProxy = D00000000000000000000072 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000063 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000031 /* KettuKit */;
+			targetProxy = D00000000000000000000073 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000064 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000031 /* KettuKit */;
+			targetProxy = D00000000000000000000074 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000065 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000032 /* KettuP2P */;
+			targetProxy = D00000000000000000000075 /* PBXContainerItemProxy */;
+		};
+		D00000000000000000000066 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D00000000000000000000031 /* KettuKit */;
+			targetProxy = D00000000000000000000076 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -774,6 +965,74 @@
 			};
 			name = Release;
 		};
+		D00000000000000000000053 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEFINES_MODULE = YES;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.kit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D00000000000000000000054 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				DEFINES_MODULE = YES;
+				DYLIB_INSTALL_NAME_BASE = "@rpath";
+				GENERATE_INFOPLIST_FILE = YES;
+				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.kit;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		D00000000000000000000055 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D00000000000000000000056 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -822,6 +1081,24 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		D00000000000000000000051 /* Build configuration list for PBXNativeTarget "KettuKit" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D00000000000000000000053 /* Debug */,
+				D00000000000000000000054 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D00000000000000000000052 /* Build configuration list for PBXNativeTarget "KettuP2P" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D00000000000000000000055 /* Debug */,
+				D00000000000000000000056 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -831,11 +1108,18 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCSwiftPackageProductDependency section */
-		A00000000000000000000020 /* KettuKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = KettuKit;
+/* Begin XCRemoteSwiftPackageReference section */
+		D00000000000000000000020 /* XCRemoteSwiftPackageReference "libdatachannel-xcframework" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/HaishinKit/libdatachannel-xcframework";
+			requirement = {
+				kind = exactVersion;
+				version = 0.25.0;
+			};
 		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
 		A00000000000000000000024 /* KettuHighlight */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KettuHighlight;
@@ -844,21 +1128,15 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = KettuTerminal;
 		};
-		A00000000000000000000027 /* KettuP2P */ = {
+		D00000000000000000000021 /* libdatachannel */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = KettuP2P;
+			package = D00000000000000000000020 /* XCRemoteSwiftPackageReference "libdatachannel-xcframework" */;
+			productName = libdatachannel;
 		};
-		B00000000000000000000021 /* KettuKit */ = {
+		D00000000000000000000022 /* libdatachannel */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = KettuKit;
-		};
-		B00000000000000000000022 /* KettuKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = KettuKit;
-		};
-		C00000000000000000000021 /* KettuKit */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = KettuKit;
+			package = D00000000000000000000020 /* XCRemoteSwiftPackageReference "libdatachannel-xcframework" */;
+			productName = libdatachannel;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

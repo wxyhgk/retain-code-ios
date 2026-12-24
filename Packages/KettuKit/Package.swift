@@ -6,11 +6,11 @@ let package = Package(
   defaultLocalization: "en",
   // macOS only so `swift test` runs on the host; the app is iOS only.
   platforms: [.iOS(.v18), .macOS(.v15)],
+  // Xcode builds KettuKit and KettuP2P itself, from these folders: KettuKit as the one framework the
+  // app and its extensions share, which a package product here could not be.
   products: [
-    .library(name: "KettuKit", targets: ["KettuKit"]),
     .library(name: "KettuHighlight", targets: ["KettuHighlight"]),
     .library(name: "KettuTerminal", targets: ["KettuTerminal"]),
-    .library(name: "KettuP2P", targets: ["KettuP2P"]),
   ],
   dependencies: [
     // 1.19 and later run a build plugin on the library, which Xcode and CI would have to trust.
