@@ -234,11 +234,7 @@ struct MarketItemPage: View {
       Section {
         if let version { LabeledContent("Version") { Text(verbatim: String(version.prefix(12))).monospacedDigit() } }
         if let named, !named.isEmpty {
-          NavigationLink {
-            MarketPublisherPage(model: model, publisher: named)
-          } label: {
-            LabeledContent("Publisher") { Text(verbatim: named) }
-          }
+          LabeledContent("Publisher") { Text(verbatim: named) }
         }
         if let site { MarketOutRow(title: Text("Website"), url: site) }
         if let source { MarketOutRow(title: Text("Source"), url: source) }

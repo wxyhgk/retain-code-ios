@@ -945,9 +945,6 @@ struct OnboardingNotifications: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 8)
       }
-      if !app.star.starred(app) {
-        StarBlock().padding(.top, 14)
-      }
     } actions: {
       switch notifications.authorization {
       case .notDetermined:
@@ -970,7 +967,6 @@ struct OnboardingNotifications: View {
       }
     }
     .task { await notifications.refreshAuthorization() }
-    .task { await app.star.refresh(app) }
   }
 
   /// On while every computer that said its choices has it on; a change goes to each of them.

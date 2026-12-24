@@ -16976,6 +16976,16 @@
         }
       }
     },
+    "Common questions and reporting a problem": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常见问题和报告问题"
+          }
+        }
+      }
+    },
     "Search projects and sessions": {
       "localizations": {
         "zh-Hans": {
@@ -18792,16 +18802,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "确认每台电脑上显示的验证码，并在各台电脑上确认以添加此设备。"
-          }
-        }
-      }
-    },
-    "Check that iOS notifications are allowed in You › Notifications, that the computer is signed in to your Kettu account, and whether Only while I'm away is hiding alerts while you're active at the computer.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请检查“我的 › 通知”中是否已允许 iOS 通知、电脑是否已登录 Kettu 账号，以及是否开启了“仅在我离开电脑时推送”。"
           }
         }
       }
@@ -26992,22 +26992,6 @@
         }
       }
     },
-    "Do I need a Kettu account to use Kettu on iPhone?": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Do I need a Kettu account to use RetainCode on iPhone?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 iPhone 上使用 RetainCode 必须登录账号吗？"
-          }
-        }
-      }
-    },
     "Do a step%@": {
       "localizations": {
         "zh-Hans": {
@@ -27034,16 +27018,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "文档"
-          }
-        }
-      }
-    },
-    "Docs, reporting a problem and GitHub": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文档、报告问题和 GitHub"
           }
         }
       }
@@ -45574,16 +45548,6 @@
         }
       }
     },
-    "No. You can pair directly on your local network or through your own self-hosted relay without signing in. A Kettu account adds the official relay, push notifications and E2EE Cloud sync.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不必。你可以在不登录的情况下通过本地网络或自建中继直接配对。登录 Kettu 账号可额外使用官方中继、推送通知与端到端加密云同步。"
-          }
-        }
-      }
-    },
     "Nobody reviewed it. Look at the source before you install it.": {
       "localizations": {
         "zh-Hans": {
@@ -53304,16 +53268,6 @@
         }
       }
     },
-    "Publish to the Marketplace": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "发布到市场"
-          }
-        }
-      }
-    },
     "Published": {
       "localizations": {
         "zh-Hans": {
@@ -57062,16 +57016,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "上报了 %@"
-          }
-        }
-      }
-    },
-    "Reports go to the Kettu team with your Kettu account, after you see what is in them. %@": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你确认报告内容后，它会用你的 Kettu 账号发给 Kettu 团队。%@"
           }
         }
       }
@@ -64650,16 +64594,6 @@
         }
       }
     },
-    "Star Kettu on GitHub": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 GitHub 上 Star Kettu"
-          }
-        }
-      }
-    },
     "Star opens the repository in Safari, since none of your computers online has GitHub CLI signed in.": {
       "localizations": {
         "zh-Hans": {
@@ -68114,6 +68048,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "市场里的社区内容，以及发布你自己的"
+          }
+        }
+      }
+    },
+    "The one on your own server. Sign in with the same account on your computers and here, and your computers show up by themselves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己服务器上的账号。电脑和这里登录同一个账号，电脑就会自动出现。"
+          }
+        }
+      }
+    },
+    "The original project": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原项目"
           }
         }
       }
@@ -77898,16 +77852,6 @@
         }
       }
     },
-    "What each version of the app brought": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "每个版本带来了什么"
-          }
-        }
-      }
-    },
     "What fills the context shows between turns.": {
       "localizations": {
         "zh-Hans": {
@@ -78466,6 +78410,16 @@
         }
       }
     },
+    "Which account do I sign in with?": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "应该登录哪个账号？"
+          }
+        }
+      }
+    },
     "Which calls": {
       "localizations": {
         "zh-Hans": {
@@ -78658,16 +78612,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全字匹配"
-          }
-        }
-      }
-    },
-    "Why didn't I get a push notification when an agent stopped?": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "为什么智能体停下来时没收到推送通知？"
           }
         }
       }
@@ -79558,18 +79502,12 @@
         }
       }
     },
-    "Yes. Tap Add a computer under Computers and choose Over SSH or install the Kettu daemon on your server, then pair using its QR code or 8-character short code.": {
+    "Yes. Add it over SSH from the desktop app on one of your computers, then sign that server in to the same account. It shows up at the top of Home.": {
       "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yes. Tap Add a computer under Computers and choose Over SSH or install the RetainCode daemon on your server, then pair using its QR code or 8-character short code."
-          }
-        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可以。在“电脑”中点击“添加电脑”，选择“通过 SSH”或在服务器安装 RetainCode 守护进程，然后使用二维码或 8 位短配对码完成配对。"
+            "value": "可以。先在某台电脑的桌面应用里通过 SSH 添加它，再让这台服务器登录同一个账号，它就会出现在首页顶部。"
           }
         }
       }
@@ -79856,6 +79794,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "先给你看"
+          }
+        }
+      }
+    },
+    "You see what is in a report before it leaves this %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "报告离开这台 %@ 之前，你会先看到里面有什么。"
           }
         }
       }
@@ -92284,16 +92232,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开页面"
-          }
-        }
-      }
-    },
-    "Open the repository": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开仓库"
           }
         }
       }
@@ -106366,16 +106304,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要什么"
-          }
-        }
-      }
-    },
-    "What you publish": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你发布的"
           }
         }
       }

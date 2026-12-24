@@ -45,18 +45,10 @@ struct YouView: View {
     let account = app.account.account
     Form {
       if let account { signedIn(account) } else { signedOut }
-      if app.star.shown(app) {
-        Section {
-          StarCard().formBareRow().transition(.opacity)
-        } footer: {
-          FormFootnoteMark { app.star.cardViaText(app) }
-        }
-      }
       device
       Section {
         row(.you(.help), Text("Help and feedback"), .help)
         row(.phoneReport(crash: false), Text("Report a problem"), .bug)
-        row(.you(.whatsNew), Text("What's new"), .sparkles)
         row(.you(.about), Text("About Kettu"), .info)
       } header: {
         Text("Help")
@@ -73,8 +65,6 @@ struct YouView: View {
           .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
       }
     }
-    .animation(.easeInOut(duration: 0.3), value: app.star.shown(app))
-    .task(id: app.hosts.filter(\.state.isConnected).map(\.id)) { await app.star.refresh(app) }
     .task { await app.account.refresh() }
     .task { await NotificationsModel.shared.refreshAuthorization() }
     .task { stored = await StoredPart.total(app) }

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where a task this conversation started came back: a block on the success tint with how it ended
 /// and Open task, then what it delivered; for a workflow the agent wrote that worked, its steps
-/// with Save as my workflow and Publish to the Marketplace.
+/// with Save as my workflow.
 struct TaskDeliveryBlock: View {
   let entry: TaskDeliveryEntry
   let model: SessionModel
@@ -82,9 +82,8 @@ struct TaskDeliveryBlock: View {
   }
 }
 
-/// The workflow the agent wrote for the task, which worked: its steps, Save as my workflow until
-/// the library has it, and Publish to the Marketplace, which the agent prepares in a card of its
-/// own.
+/// The workflow the agent wrote for the task, which worked: its steps, and Save as my workflow until
+/// the library has it.
 private struct TaskDeliveryWritten: View {
   let entry: TaskDeliveryEntry
   let written: TaskDeliveryEntry.Written
@@ -110,12 +109,9 @@ private struct TaskDeliveryWritten: View {
       } else {
         RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Palette.successEdge.opacity(0.4)).frame(height: 44)
       }
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 8) { buttons }
-        VStack(alignment: .leading, spacing: 8) { buttons }
-      }
-      .buttonStyle(.secondary(.small))
-      .padding(.top, 1)
+      saveButton
+        .buttonStyle(.secondary(.small))
+        .padding(.top, 1)
       if publishWaits {
         Text("\(agent) is making it general first; publishing waits for you in its card.")
           .threadFont(13, relativeTo: .footnote)
@@ -140,9 +136,9 @@ private struct TaskDeliveryWritten: View {
     }
   }
 
-  @ViewBuilder private var buttons: some View {
+  private var saveButton: some View {
     Button {
-      run(save: true)
+      save()
     } label: {
       Label {
         Text(saved ? "In my workflows" : "Save as my workflow")
@@ -151,29 +147,15 @@ private struct TaskDeliveryWritten: View {
       }
     }
     .disabled(saved || busy)
-    Button {
-      run(save: false)
-    } label: {
-      Label {
-        Text("Publish to the Marketplace")
-      } icon: {
-        Image(icon: .marketplace)
-      }
-    }
-    .disabled(busy)
   }
 
-  private func run(save: Bool) {
+  private func save() {
     busy = true
     failure = nil
     Task {
       do {
-        if save {
-          _ = try await host.client.saveTaskWorkflow(entry.taskId)
-          saved = true
-        } else {
-          try await host.client.publishTaskWorkflow(entry.taskId)
-        }
+        _ = try await host.client.saveTaskWorkflow(entry.taskId)
+        saved = true
       } catch {
         failure = error.localizedDescription
       }

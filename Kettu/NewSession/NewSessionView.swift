@@ -276,9 +276,6 @@ struct NewSessionView: View {
       KeyboardSafeBottomBar(observer: keyboard) {
         VStack(spacing: 0) {
           suggestions
-          if app.star.shown(app), isEmpty, host != nil, !noAgent {
-            StarLine().padding(.horizontal, 20).padding(.bottom, 10).transition(.opacity)
-          }
           composer
         }
         .frame(maxWidth: wide ? 760 : .infinity)
@@ -386,7 +383,6 @@ struct NewSessionView: View {
       .onChange(of: workflowChoiceSyncKey) { reconcileWorkflowChoice() }
       .onChange(of: workflow?.entry.id, initial: true) { firstToStepAgent() }
       .onChange(of: agents.map(\.id)) { firstToStepAgent() }
-      .task { if app.star.shown(app) { await app.star.refresh(app) } }
       .onChange(of: prompt) {
         highlighted = 0
         attachments?.keepMentions(in: prompt)

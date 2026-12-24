@@ -319,16 +319,6 @@ struct InstalledShelf: View {
             Label("Themes", image: .paint)
           }
         }
-        NavigationLink {
-          MarketYouPage(model: model)
-        } label: {
-          LabeledContent {
-            let waiting = model.youNeedsAttentionCount
-            if waiting > 0 { Text(waiting, format: .number).foregroundStyle(Palette.att) }
-          } label: {
-            Label("What you publish", image: .upload)
-          }
-        }
       }
     } header: {
       Text("More")

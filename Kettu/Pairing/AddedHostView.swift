@@ -93,9 +93,6 @@ private struct AddedHostPage: View {
             .background(OnboardingInk.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(
               RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(OnboardingInk.edge, lineWidth: 0.5))
-            if way == .local && !editing && !app.star.starred(app) {
-              StarBlock().padding(.top, 12)
-            }
             Text(
               "One-way connection: this \(UIDevice.current.model) can access \(host.info.name), not the other way around."
             )
@@ -105,7 +102,6 @@ private struct AddedHostPage: View {
             .padding(.top, 8)
           }
           .padding(.top, 22)
-          .task { await app.star.refresh(app) }
         } actions: {
           Button(way == .local ? "Start using Kettu" : "Done") {
             save()

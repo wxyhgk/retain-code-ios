@@ -67,12 +67,9 @@ struct SettingsEntry: Identifiable {
         detail: String(localized: "Reach your computers from any network, or keep to your own"), icon: .relay,
         route: .you(.connection)),
       .init(
-        id: "help", title: String(localized: "Help"), detail: String(localized: "Docs, reporting a problem and GitHub"),
+        id: "help", title: String(localized: "Help"),
+        detail: String(localized: "Common questions and reporting a problem"),
         icon: .help, route: .you(.help)),
-      .init(
-        id: "whats-new", title: String(localized: "What's new"),
-        detail: String(localized: "What each version of the app brought"), icon: .sparkles,
-        route: .you(.whatsNew)),
       .init(
         id: "about", title: String(localized: "About Kettu"),
         detail: String(localized: "The version, the source and privacy"), icon: .info, route: .you(.about)),

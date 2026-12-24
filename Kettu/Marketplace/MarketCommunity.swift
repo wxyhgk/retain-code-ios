@@ -401,12 +401,7 @@ struct CommunityItemPage: View {
           Text("\(listing.installs.formatted(.number.notation(.compactName))) times")
         }
       }
-      NavigationLink {
-        MarketPublicPublisherPage(
-          model: model, handle: listing.handle, displayName: publisher, verified: listing.official == true)
-      } label: {
-        LabeledContent("Publisher") { Text(verbatim: publisher) }
-      }
+      LabeledContent("Publisher") { Text(verbatim: publisher) }
       if listing.kind != "theme", !holders.isEmpty {
         MarketActionRow(title: Text("Check for updates"), busy: checking) { Task { await check(listing) } }
       }

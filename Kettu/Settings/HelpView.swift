@@ -1,8 +1,7 @@
 import KettuKit
 import SwiftUI
 
-/// Help and feedback: the questions asked most, the documentation, what is new in this app, reporting a
-/// problem and starring Kettu.
+/// Help and feedback: the questions asked most and reporting a problem.
 struct HelpView: View {
   private struct FaqItem: Identifiable {
     let id: Int
@@ -25,30 +24,21 @@ struct HelpView: View {
     ),
     FaqItem(
       id: 2,
-      question: "Do I need a Kettu account to use Kettu on iPhone?",
+      question: "Which account do I sign in with?",
       answer:
-        "No. You can pair directly on your local network or through your own self-hosted relay without signing in. A Kettu account adds the official relay, push notifications and E2EE Cloud sync."
+        "The one on your own server. Sign in with the same account on your computers and here, and your computers show up by themselves."
     ),
     FaqItem(
       id: 3,
-      question: "Why didn't I get a push notification when an agent stopped?",
-      answer:
-        "Check that iOS notifications are allowed in You › Notifications, that the computer is signed in to your Kettu account, and whether Only while I'm away is hiding alerts while you're active at the computer."
-    ),
-    FaqItem(
-      id: 4,
       question: "Can I add a headless Linux server or SSH host?",
       answer:
-        "Yes. Tap Add a computer under Computers and choose Over SSH or install the Kettu daemon on your server, then pair using its QR code or 8-character short code."
+        "Yes. Add it over SSH from the desktop app on one of your computers, then sign that server in to the same account. It shows up at the top of Home."
     ),
   ]
 
-  @Environment(AppModel.self) private var app
-  @Environment(\.openURL) private var openURL
   @State private var expandedFaq: Set<Int> = [0]
 
   var body: some View {
-    let phase = app.star.phase(app)
     Form {
       Section {
         ForEach(Self.faqs) { item in
@@ -87,53 +77,17 @@ struct HelpView: View {
       }
 
       Section {
-        Link(destination: app.account.docsURL) {
-          SetRow(Text("Docs"), lead: .icon(.book)) { out(Text(verbatim: "kettu.sh")) }
-        }
-        SetLink(.you(.whatsNew)) {
-          SetRow(Text("What's new"), lead: .icon(.sparkles), value: Text(verbatim: AboutView.version))
-        }
         SetLink(.phoneReport(crash: false)) {
           SetRow(
             Text("Report a problem"), note: Text("Logs, crash reports or a computer's diagnostics"),
             lead: .icon(.bug)
           ) {}
         }
-        SetAction(chevron: false) {
-          Task { await app.star.star(app) { openURL($0) } }
-        } row: {
-          SetRow(Text("Star Kettu on GitHub"), lead: .view(StarGlyph(on: phase == .starred, size: 19))) {
-            switch phase {
-            case .idle:
-              if app.star.via(app) == nil {
-                out(Text(verbatim: "KettuAI/Kettu"))
-              } else {
-                Text(verbatim: "KettuAI/Kettu")
-              }
-            case .starring: ProgressView().controlSize(.small)
-            case .starred: Text("Starred")
-            }
-          }
-        }
-        .disabled(phase != .idle)
       } footer: {
-        FormFootnoteMark {
-          Text(
-            "Reports go to the Kettu team with your Kettu account, after you see what is in them. \(app.star.viaText(app))"
-          )
-        }
+        FormFootnoteMark { Text("You see what is in a report before it leaves this \(UIDevice.current.model).") }
       }
     }
     .formPage(Text("Help and feedback"))
-    .task(id: app.hosts.filter(\.state.isConnected).map(\.id)) { await app.star.refresh(app) }
-  }
-
-  /// Where a row leaves the app to.
-  private func out(_ place: Text) -> some View {
-    HStack(spacing: 6) {
-      place
-      Image(icon: .external).font(Typography.icon(15)).foregroundStyle(Palette.faint)
-    }
   }
 }
 

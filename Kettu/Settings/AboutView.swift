@@ -2,8 +2,7 @@ import KettuKit
 import SwiftUI
 
 /// About: the mark, RetainCode for iPhone with its version and build, its source, the Kettu it is made
-/// from with its website and Star, privacy, acknowledgements, and a copyable non-sensitive
-/// diagnostics block.
+/// from, privacy, acknowledgements, and a copyable non-sensitive diagnostics block.
 struct AboutView: View {
   @Environment(AppModel.self) private var app
   @AppStorage("appearance") private var appearance = Appearance.system
@@ -37,32 +36,14 @@ struct AboutView: View {
       }
 
       Section {
-        Link(destination: app.account.websiteURL) {
-          SetRow(Text("Website"), lead: .icon(.globe)) { out(Text(verbatim: "kettu.sh")) }
-        }
-        SetRow(
-          Text(verbatim: "GitHub"), note: Text(verbatim: "KettuAI/Kettu"), lead: .icon(.github)
-        ) {
-          HStack(spacing: 10) {
-            StarButton(small: true)
-            Link(destination: Self.kettuURL) {
-              Image(icon: .external).font(Typography.icon(15)).foregroundStyle(Palette.faint)
-                .frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(-10)
-            .accessibilityLabel("Open the repository")
-          }
+        Link(destination: Self.kettuURL) {
+          SetRow(Text("The original project"), note: Text(verbatim: "KettuAI/Kettu"), lead: .icon(.github)) { out(nil) }
         }
         Link(destination: app.account.privacyURL) {
           SetRow(Text("Privacy"), lead: .icon(.shield)) { out(nil) }
         }
         SetLink(.you(.acknowledgements)) {
           SetRow(Text("Acknowledgements"), lead: .icon(.doc)) {}
-        }
-      } footer: {
-        FormFootnoteMark {
-          app.star.viaText(app)
         }
       }
 
@@ -101,7 +82,6 @@ struct AboutView: View {
       }
     }
     .formPage(Text("About RetainCode"))
-    .task(id: app.hosts.filter(\.state.isConnected).map(\.id)) { await app.star.refresh(app) }
   }
 
   /// Where a row leaves the app to.
