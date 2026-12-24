@@ -38,11 +38,13 @@ struct DiffPage: View {
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button("Previous file", image: .chevronUp) { step(-1) }
+          .foregroundStyle(Palette.ink)
           .disabled((index ?? 0) == 0)
       }
       KettuToolbarSpacer(placement: .topBarTrailing)
       ToolbarItem(placement: .topBarTrailing) {
         Button("Next file", image: .chevronDown) { step(1) }
+          .foregroundStyle(Palette.ink)
           .disabled((index ?? changes.files.count) >= changes.files.count - 1)
       }
     }
