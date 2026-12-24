@@ -16976,6 +16976,36 @@
         }
       }
     },
+    "Search projects and sessions": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索项目和会话"
+          }
+        }
+      }
+    },
+    "Last opened": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上次打开"
+          }
+        }
+      }
+    },
+    "^[%lld more project](inflect: true)": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 个项目"
+          }
+        }
+      }
+    },
     "By computer": {
       "localizations": {
         "zh-Hans": {

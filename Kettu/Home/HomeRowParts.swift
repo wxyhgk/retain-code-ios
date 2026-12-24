@@ -9,6 +9,8 @@ enum HomeSize {
   static let face: CGFloat = 48
   static let row: CGFloat = 44
   static let part: CGFloat = 36
+  /// A session's two lines among those of all computers.
+  static let across: CGFloat = 54
   static let edge: CGFloat = 16
   /// A project's or a computer's mark, 24 wide.
   static let mark: CGFloat = 24

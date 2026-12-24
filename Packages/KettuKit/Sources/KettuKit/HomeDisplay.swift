@@ -10,7 +10,10 @@ public enum HomeProjectStyle: String, Codable, CaseIterable, Hashable, Sendable 
 
 /// 首页项目区域的展示布局偏好（多台电脑且范围为「全部」时生效）。
 public enum HomeProjectLayout: String, Codable, CaseIterable, Hashable, Sendable {
-  /// 先按电脑分组、再列各自项目（对齐桌面端侧边栏，默认）。
+  /// What waits, runs and is unread on every computer, then the latest sessions; a computer's
+  /// projects show once it is picked (the default).
+  case status
+  /// 先按电脑分组、再列各自项目（对齐桌面端侧边栏）。
   case computer
   /// 所有电脑的项目平铺展示，每行附带电脑标识。
   case flat

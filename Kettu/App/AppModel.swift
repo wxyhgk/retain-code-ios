@@ -74,12 +74,20 @@ final class AppModel {
   /// Home lists projects as a tree their sessions open in, so a session opened from outside goes
   /// back to Home with its project open rather than to a project's page.
   let homeProjectStyle = HomeProjectStyle.tree
-  /// 首页项目布局偏好：按电脑分组（默认）或平铺列表。
+  /// How Home lists several computers: by state (the default), by computer or flat.
   var homeProjectLayout: HomeProjectLayout =
     UserDefaults.standard.string(forKey: HomeDisplayStorageKeys.projectLayout)
-    .flatMap(HomeProjectLayout.init(rawValue:)) ?? .computer
+    .flatMap(HomeProjectLayout.init(rawValue:)) ?? .status
   {
     didSet { defaults.set(homeProjectLayout.rawValue, forKey: HomeDisplayStorageKeys.projectLayout) }
+  }
+  /// The session the user last opened, which Home offers to go on with.
+  private(set) var lastOpened: SessionRef? {
+    get { lastOpenedIds.count == 2 ? SessionRef(hostId: lastOpenedIds[0], sessionId: lastOpenedIds[1]) : nil }
+    set { lastOpenedIds = newValue.map { [$0.hostId, $0.sessionId] } ?? [] }
+  }
+  private var lastOpenedIds: [String] = UserDefaults.standard.stringArray(forKey: "homeLastOpened") ?? [] {
+    didSet { defaults.set(lastOpenedIds, forKey: "homeLastOpened") }
   }
   /// 首页项目排序偏好：自定义拖拽（默认）、最近活跃或按名称。
   var homeProjectSort: HomeProjectSort =
@@ -989,6 +997,7 @@ final class AppModel {
 
   /// Opens a page: over the one in front, or in its place when it is opened from the list beside it.
   func open(_ route: AppRoute) {
+    if case .session(let ref) = route { lastOpened = ref }
     if regular && (listActs || route == .settings) {
       openInPlace(route)
       return
@@ -1011,6 +1020,7 @@ final class AppModel {
   /// front.
   func openInPlace(_ route: AppRoute) {
     guard regular else { return open(route) }
+    if case .session(let ref) = route { lastOpened = ref }
     if route == .settings {
       youInList = true
       youAsks += 1

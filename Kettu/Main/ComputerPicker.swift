@@ -134,14 +134,17 @@ struct ComputerScope: View {
 }
 
 /// Every computer with how it is reached, what runs and waits there and how busy it is; pulled up
-/// it says more. A tap shows that computer's lists in every tab. What the list on Home shows and
-/// adding a computer stand at the top.
+/// it says more. Many computers show as a grid that takes no scrolling, with those rows under it
+/// once it is pulled up. A tap shows that computer's lists in every tab. What the list on Home
+/// shows and adding a computer stand at the top.
 struct ComputerDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
   @State private var pulledUp = false
 
   private var several: Bool { app.hosts.count > 1 }
+  /// More than the rows of a half-tall drawer hold.
+  private var many: Bool { app.hosts.count > 6 }
 
   var body: some View {
     let hosts = app.hosts
@@ -163,7 +166,9 @@ struct ComputerDrawer: View {
       }
       DrawerScroll {
         VStack(spacing: 10) {
-          if several {
+          if many {
+            card { grid(hosts, picked: picked) }
+          } else if several {
             card {
               choice(nil, on: picked == nil) { all(hosts, needs: waiting.values.reduce(0, +), on: picked == nil) }
             }
@@ -215,11 +220,39 @@ struct ComputerDrawer: View {
   private func size(_ hosts: [HostModel]) -> DrawerHeight {
     guard several else { return .fit }
     let bottom: CGFloat = 46
+    if many {
+      let lines = CGFloat((hosts.count + Self.columns) / Self.columns)
+      return .half(72 + lines * 98 + 26 + bottom, tall: 2000)
+    }
     let measured = hosts.count { $0.state.isConnected && $0.load.offered }
     let plain = CGFloat(hosts.count - measured) * 59
     let half = 72 + 66 + CGFloat(measured) * 93 + plain + bottom
     let tall = 72 + 66 + CGFloat(measured) * 133 + plain + bottom
     return .half(min(half, 480), tall: tall)
+  }
+
+  private static let columns = 5
+
+  private func grid(_ hosts: [HostModel], picked: String?) -> some View {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 0), count: Self.columns), spacing: 8) {
+      let marks = hosts.map(HomeHostMark.init)
+      choice(nil, on: picked == nil) {
+        HomeStripTile(name: Text("All"), on: picked == nil, waiting: marks.reduce(0) { $0 + $1.waiting }) {
+          Image(icon: .layers).font(Typography.icon(21))
+        }
+        .frame(maxWidth: .infinity)
+      }
+      ForEach(marks) { mark in
+        choice(mark.id, on: picked == mark.id) {
+          HomeStripTile(mark, on: picked == mark.id).frame(maxWidth: .infinity)
+        }
+        .contextMenu { order(mark.host) }
+      }
+    }
+    .padding(.horizontal, 6)
+    .padding(.top, 8)
+    .padding(.bottom, 6)
+    .dynamicTypeSize(...DynamicTypeSize.xLarge)
   }
 
   private func card<C: View>(@ViewBuilder _ content: () -> C) -> some View {
@@ -474,6 +507,10 @@ enum HomeViewMenu {
     var items: [PopItem] = []
     if app.hosts.count > 1 {
       items.append(
+        .row(String(localized: "By status"), icon: .activity, on: app.homeProjectLayout == .status) {
+          withAnimation(.snappy) { app.homeProjectLayout = .status }
+        })
+      items.append(
         .row(String(localized: "By computer"), icon: .laptop, on: app.homeProjectLayout == .computer) {
           withAnimation(.snappy) { app.homeProjectLayout = .computer }
         })
@@ -500,11 +537,14 @@ enum HomeViewMenu {
         withAnimation(.snappy) { app.homeShowEmptyProjects.toggle() }
       })
     items.append(.more(String(localized: "Only show"), icon: .filter, value: app.homeOnly.name, only))
-    let folded = allFolded(app)
-    items.append(
-      .row(
-        folded ? String(localized: "Expand all") : String(localized: "Collapse all"), icon: folded ? .expand : .shrink
-      ) { foldAll(app, open: folded) })
+    // By state no project shows until a computer is picked.
+    if app.hosts.count == 1 || app.pickedComputer != nil || app.homeProjectLayout != .status {
+      let folded = allFolded(app)
+      items.append(
+        .row(
+          folded ? String(localized: "Expand all") : String(localized: "Collapse all"), icon: folded ? .expand : .shrink
+        ) { foldAll(app, open: folded) })
+    }
     items.append(.line)
     items.append(
       .row(String(localized: "Select sessions"), icon: .checkCircle) {

@@ -9,9 +9,9 @@ enum TabBarSearch {
   case action(icon: ImageResource, label: LocalizedStringKey, () -> Void)
 }
 
-/// A tab root's own top bar: the account at the left, which opens You, the computer switcher
-/// beside it on Home, and at the right the tab's actions and search, all on Liquid Glass; once
-/// content scrolls under it the bar turns to solid glass. A tab other than Home names itself with
+/// A tab root's own top bar: the account at the left, which opens You, the computer switcher or the
+/// search field beside it on Home, and at the right the tab's actions and search, all on Liquid
+/// Glass; once content scrolls under it the bar turns to solid glass. A tab other than Home names itself with
 /// a `TabTitle` at the top of its page.
 struct TabTopBar<Actions: View>: View {
   typealias Search = TabBarSearch
@@ -36,16 +36,25 @@ struct TabTopBar<Actions: View>: View {
       .padding(.horizontal, -4)
       .fixedSize()
       .accessibilityLabel("You")
-      if home {
-        ComputerScope()
+      // With several computers a strip under the bar switches between them, and the search takes
+      // the switcher's place.
+      let strip = home && app.hosts.count > 1
+      if strip {
+        SearchPill()
           .layoutPriority(-1)
+      } else {
+        if home {
+          ComputerScope()
+            .layoutPriority(-1)
+        }
+        Spacer(minLength: 0)
+          .layoutPriority(-2)
       }
-      Spacer(minLength: 0)
-        .layoutPriority(-2)
       Group {
         actions
         switch search {
         case .hidden: EmptyView()
+        case .app where strip: GlassButton(.usage, label: "Usage") { app.open(.usage(hostId: nil)) }
         case .app where home: UsageAndSearch()
         case .app: GlassButton(.search, label: "Search") { app.open(.search) }
         case .own(let action): GlassButton(.search, label: "Search", action: action)
@@ -63,6 +72,31 @@ struct TabTopBar<Actions: View>: View {
 extension TabTopBar where Actions == EmptyView {
   init(search: Search = .app, home: Bool = false) {
     self.init(search: search, home: home) { EmptyView() }
+  }
+}
+
+/// The way to search as a field that fills the bar.
+private struct SearchPill: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    Button {
+      app.open(.search)
+    } label: {
+      HStack(spacing: 8) {
+        Image(icon: .search).font(Typography.icon(18)).fixedSize()
+        Text("Search projects and sessions").lineLimit(1)
+        Spacer(minLength: 0)
+      }
+      .font(Typography.scaled(16, relativeTo: .callout))
+      .foregroundStyle(Palette.ink3)
+      .padding(.horizontal, 14)
+      .frame(height: 44)
+      .contentShape(Capsule())
+      .kettuGlass(in: Capsule(), interactive: true)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Search")
   }
 }
 
@@ -147,10 +181,16 @@ struct TitlePill: View {
 }
 
 extension View {
-  /// Puts `TabTopBar` over a tab's root page in place of the navigation bar. `home` adds the
-  /// computer switcher and the usage button; `ground` is the page's own, which its edges fade into.
-  func tabTopBar(search: TabBarSearch = .app, home: Bool = false, ground: Color = Palette.app) -> some View {
-    modifier(TabTopBarModifier(search: search, home: home, ground: ground) { EmptyView() })
+  /// Puts `TabTopBar` over a tab's root page in place of the navigation bar. `ground` is the page's
+  /// own, which its edges fade into.
+  func tabTopBar(search: TabBarSearch = .app, ground: Color = Palette.app) -> some View {
+    modifier(TabTopBarModifier(search: search, home: false, ground: ground) { EmptyView() })
+  }
+
+  /// Home's own: the usage button, and the computer switcher, or with several computers the strip
+  /// of them under the bar.
+  func homeTopBar(marks: [HomeHostMark]) -> some View {
+    modifier(HomeTopBarModifier(marks: marks))
   }
 
   /// Puts `TabTopBar` with the tab's own actions before search over a tab's root page.
@@ -161,10 +201,21 @@ extension View {
   }
 }
 
+private struct HomeTopBarModifier: ViewModifier {
+  let marks: [HomeHostMark]
+  @Environment(AppModel.self) private var app
+
+  func body(content: Content) -> some View {
+    content.modifier(
+      TabTopBarModifier(search: .app, home: !app.hosts.isEmpty, ground: Palette.app, marks: marks) { EmptyView() })
+  }
+}
+
 private struct TabTopBarModifier<Actions: View>: ViewModifier {
   let search: TabBarSearch
   let home: Bool
   let ground: Color
+  var marks: [HomeHostMark] = []
   @ViewBuilder let actions: () -> Actions
   @State private var scrolled = false
 
@@ -203,17 +254,28 @@ private struct TabTopBarModifier<Actions: View>: ViewModifier {
         scrolled = now
       }
       .safeAreaInset(edge: .top, spacing: 0) {
-        TabTopBar(search: search, home: home, actions: actions)
-          .background(alignment: .top) {
-            // Keep the scroll mask out of the tree at rest; when content scrolls underneath, fade
-            // the page's ground smoothly instead of `.bar` material so Liquid Glass pills stay untinted
-            // and iPhone Duo's outer-display vertical bar never shows a gray slab or vertical seam.
-            if scrolled {
-              TabTopBarScrollMask(ground: ground)
-                .transition(.opacity)
-            }
+        VStack(spacing: 0) {
+          TabTopBar(search: search, home: home, actions: actions)
+          if !marks.isEmpty { HomeComputerStrip(marks: marks) }
+        }
+        .background(alignment: .top) {
+          if !marks.isEmpty {
+            ground.ignoresSafeArea(.container, edges: [.top, .horizontal])
           }
-          .animation(.easeOut(duration: 0.15), value: scrolled)
+        }
+        .overlay(alignment: .bottom) {
+          if !marks.isEmpty { Palette.line.frame(height: 0.5).opacity(scrolled ? 1 : 0) }
+        }
+        .background(alignment: .top) {
+          // Keep the scroll mask out of the tree at rest; when content scrolls underneath, fade
+          // the page's ground smoothly instead of `.bar` material so Liquid Glass pills stay untinted
+          // and iPhone Duo's outer-display vertical bar never shows a gray slab or vertical seam.
+          if scrolled && marks.isEmpty {
+            TabTopBarScrollMask(ground: ground)
+              .transition(.opacity)
+          }
+        }
+        .animation(.easeOut(duration: 0.15), value: scrolled)
       }
       // Tab root pages do not avoid the keyboard at the bottom; opting out here prevents SwiftUI
       // from leaving a stale keyboard safe-area gap (and stretching the bottom fade mask) after

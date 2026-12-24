@@ -12,11 +12,13 @@
   /// computers with only one request; with `-KettuGallery home-bots`, with work two Bots put in the
   /// MacBook's projects; with `-KettuGallery home-gaps`, with the MacBook's sessions, and the other
   /// computer's agents and one of its projects, unreadable, until Retry for all but the project;
-  /// with `-KettuGallery overview`, on one computer with the Overview frames' six rows. None is in a
+  /// with `-KettuGallery home-many`, on 20 computers with 10 sessions each, the first with 24
+  /// projects; with `-KettuGallery overview`, on one computer with the Overview frames' six rows. None is in a
   /// Release build.
   enum HomeGallery {
     private static let modes: Set<String> = [
-      "home", "home-one", "home-ready", "home-bots", "home-gaps", "overview", "inbox", "inbox-sheet", "inbox-pick",
+      "home", "home-one", "home-ready", "home-bots", "home-gaps", "home-many", "overview", "inbox", "inbox-sheet",
+      "inbox-pick",
       "inbox-handoff",
     ]
     static var isOn: Bool { page.map { modes.contains($0) } ?? false || NewSessionGallery.isOn }
@@ -84,6 +86,7 @@
       if NewSessionGallery.isOn { return NewSessionGallery.hosts() }
       let now = Date.now.timeIntervalSince1970 * 1000
       let base = ComputersGallery.answers()
+      if page == "home-many" { return many(base, now) }
       var mac = base
       var box = base
       let macAll =
@@ -151,6 +154,63 @@
           info: HostInfo(id: "gallery-box", name: "build-box", kind: .server, system: "Linux", version: "0.2.4"),
           channel: gaps ? BrokenListChannel(boxChannel, breaks: "agents.list") : boxChannel),
       ]
+    }
+
+    /// Many computers, a few of which wait, run or have something new, and some away.
+    private static func many(_ base: [String: JSONValue], _ now: Double) -> [HostModel] {
+      let names = [
+        "MacBook Pro", "Mac mini", "lab-workstation", "cloud-shanghai", "gpu-node-01", "gpu-node-02", "gpu-node-03",
+        "Office iMac", "ThinkPad", "home-nas", "cluster-login", "cloud-beijing", "test-linux", "test-windows",
+        "build-server", "raspberry-pi", "old-macbook", "cloud-tokyo", "db-host", "demo-machine",
+      ]
+      let places = ["web", "api", "blog", "tokens", "ios-app", "cli", "parser", "docs"]
+      let titles = [
+        "Redo the sign-in page layout", "Fix the buttons in dark mode", "Add tests for the refund endpoint",
+        "Write the release notes for the next version", "Update the dependencies", "Read last night's logs",
+        "Export the charts as PDF", "Speed up the first load of the home page", "Find the memory leak",
+        "Move to the new database",
+      ]
+      return names.enumerated().map { index, name in
+        let folders = (0..<(index == 0 ? 24 : 3 + index % 3)).map {
+          "/Users/me/Dev/\(places[$0 % 8])\($0 < 8 ? "" : "-\($0)")"
+        }
+        let sessions = (0..<10).map { row in
+          let waits = row == 0 && [0, 2, 5, 11, 18].contains(index)
+          let runs = row == 1 && [0, 1, 4, 5, 10, 14, 17].contains(index) || row == 2 && index == 4
+          return Session(
+            id: "m-\(index)-\(row)", title: titles[(index * 7 + row * 3) % 10],
+            agent: row % 3 == 0 ? "codex" : "claude-code",
+            project: folders[row % folders.count], minutes: Double(3 + index * 7 + row * row * (40 + index * 9)),
+            running: runs, seen: !(row == 3 && [0, 2, 7, 10, 14, 17].contains(index)),
+            plan: runs && index != 14 ? ["done": 2, "total": 5, "current": ["index": 2, "text": "Work"]] : .null,
+            entry: waits
+              ? [
+                "kind": "tool", "id": .string("t-\(index)"), "title": "Run pnpm migrate", "toolKind": "execute",
+                "status": "pending", "content": [], "locations": [],
+                "permission": ["requestId": .string("r-\(index)"), "options": permissionOptions],
+                "permissionResult": nil, "rawInput": "pnpm migrate", "description": "Runs the database migration.",
+              ] : nil)
+        }
+        var answers = base
+        answers["sessions.list"] = .array(sessions.map { $0.summary(now) })
+        answers["tasks.list"] = []
+        answers["routines.list"] = ["routines": [], "problem": nil]
+        answers["projects.list"] = projects(folders.map { (path: $0, icon: .null) })
+        answers["projects.noProject"] = ["pinnedAt": nil, "sessionSort": "activity", "sessionOrder": []]
+        answers["agentInbox.list"] = ["items": []]
+        for method in answerMethods + ["projects.move"] { answers[method] = .null }
+        for session in sessions {
+          answers["sessions.requests#\(session.id)"] = session.requests(now)
+          answers["sessions.outputs#\(session.id)"] = session.outputs(now)
+        }
+        if index == 1 { answers["bots.list"] = bots(now) }
+        return HostModel(
+          info: HostInfo(
+            id: "gallery-many-\(index)", name: name, kind: index < 2 ? .laptop : .server,
+            system: [0, 1, 7, 16].contains(index) ? "macOS" : [8, 13].contains(index) ? "Windows" : "Linux",
+            version: "0.2.4"),
+          channel: FixtureChannel(answers: answers, offline: [13, 15, 16, 19].contains(index)))
+      }
     }
 
     /// One of its lists is no JSON until it is asked for again, which takes a moment.

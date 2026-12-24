@@ -96,6 +96,8 @@ struct HomeNodeRow: View {
   @Environment(AppModel.self) private var app
 
   private var host: HostModel { node.host }
+  /// Among all computers' sessions only the user's own stand, without what a swarm's lead started.
+  private var across: Bool { place == .across || place == .last }
 
   var body: some View {
     Group {
@@ -109,7 +111,7 @@ struct HomeNodeRow: View {
       }
     }
     .plainRow()
-    if let summary = node.session {
+    if !across, let summary = node.session {
       ForEach(host.swarmSidebarMembers(for: summary)) { member in
         SwarmSessionMemberRow(
           member: member,
@@ -123,9 +125,16 @@ struct HomeNodeRow: View {
     }
   }
 
-  private var label: some View {
-    HomeNodeLabel(node: node, run: run, place: place, computer: computer)
-      .homeRow(leading: place.leading, dim: host.isOffline, selected: selected)
+  @ViewBuilder private var label: some View {
+    switch place {
+    case .across:
+      HomeAcrossLabel(node: node, run: run).homeRow(HomeSize.across, dim: host.isOffline, selected: selected)
+    case .last:
+      HomeLastRow(node: node).homeRow(dim: host.isOffline, selected: selected)
+    default:
+      HomeNodeLabel(node: node, run: run, place: place, computer: computer)
+        .homeRow(leading: place.leading, dim: host.isOffline, selected: selected)
+    }
   }
 }
 
@@ -136,10 +145,14 @@ enum HomeNodePlace {
   case project
   /// The row of the Bot whose work session it is.
   case underBot
+  /// A state, among the sessions of all computers.
+  case across
+  /// Nothing, as the session last opened.
+  case last
 
   var leading: CGFloat {
     switch self {
-    case .top: HomeSize.edge
+    case .top, .across, .last: HomeSize.edge
     case .project: HomeSize.session
     case .underBot: HomeSize.work
     }
