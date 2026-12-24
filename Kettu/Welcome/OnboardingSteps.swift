@@ -233,10 +233,10 @@ struct OnboardingChoose: View {
     ) {
       VStack(spacing: 12) {
         OnboardingOption(
-          chosen: choice == .account, title: Text("With a Kettu account"), badge: Text("Free (price)"),
+          chosen: choice == .account, title: Text("With an account"), badge: Text("Free (price)"),
           detail: Text("Reach your computers from any network."),
           points: [
-            (.globe, "Any network"), (.bell, "Notifications"), (.bolt, "One-tap pairing"),
+            (.globe, "Any network"), (.bell, "Notifications"), (.bolt, "Connects by itself"),
             (.lock, "End-to-end encrypted"),
           ]
         ) {
@@ -328,19 +328,13 @@ private struct OnboardingOption<Mark: View, Extra: View>: View {
   }
 }
 
-/// The account's four ways to sign in, all on kettu.sh's page, under a hairline.
+/// Where the account may be, under a hairline.
 private struct OnboardingSignInWays: View {
   var body: some View {
-    HStack(spacing: 5) {
-      way(Text(verbatim: "Apple")) {
-        HostIcon(HostInfo(id: "apple", name: "", kind: .laptop, system: "macOS"), size: 14)
-      }
+    HStack(spacing: 18) {
+      way(Text("Your own server")) { Image(icon: .server).font(.system(size: 14)) }
+      way(Text(verbatim: "kettu.sh")) { Image(icon: .globe).font(.system(size: 14)) }
       Spacer(minLength: 0)
-      way(Text(verbatim: "GitHub")) { Image(icon: .github).font(.system(size: 14)) }
-      Spacer(minLength: 0)
-      way(Text(verbatim: "Google")) { Image(icon: .google).font(.system(size: 14)) }
-      Spacer(minLength: 0)
-      way(Text("Email code")) { Image(icon: .mail).font(.system(size: 14)) }
     }
     .font(.system(size: 13.5, weight: .medium))
     .foregroundStyle(Palette.ink2)
@@ -384,13 +378,13 @@ struct OnboardingSignIn: View {
 
   var body: some View {
     OnboardingContent(
-      progress: progress, title: Text("Sign in to Kettu"),
-      lead: Text("Email, GitHub, Google or Apple. It's free, and signing in the first time makes your account.")
+      progress: progress, title: Text("Sign in"),
+      lead: Text("With the account on your own server, or one on kettu.sh. Your computers show up by themselves.")
     ) {
-      Button(action: signIn) { TrailingSymbol(title: Text("Continue with kettu.sh"), icon: .external) }
+      Button("Continue", action: signIn)
         .buttonStyle(.primary(.large, fill: true))
         .disabled(app.account.isSigningIn)
-      OnboardingFine(icon: .lock, text: Text("Opens kettu.sh in a secure sheet, then brings you back."))
+      OnboardingFine(icon: .lock, text: Text("Your password never leaves this \(UIDevice.current.model)."))
         .padding(.top, 10)
     }
   }
@@ -508,6 +502,9 @@ struct OnboardingComputers: View {
 
   private var lead: Text {
     let device = UIDevice.current.model
+    if app.account.isOnOwnServer {
+      return Text("Every computer signed in to your account connects to this \(device) by itself.")
+    }
     if let email = app.account.account?.profile.email {
       return Text(
         "These are signed in to \(Text(verbatim: email).fontWeight(.semibold).foregroundStyle(.primary)). Pair the ones you want to reach from this \(device)."
@@ -521,7 +518,10 @@ struct OnboardingComputers: View {
       ForEach(Array(computers.enumerated()), id: \.element.id) { index, computer in
         let host = computer.host
         VStack(spacing: 0) {
-          OnboardingComputerRow(computer: computer, pairing: host != nil && pairing == host) {
+          OnboardingComputerRow(
+            computer: computer, pairing: host != nil && pairing == host,
+            connecting: host.map(app.connectsByItself) ?? false, own: app.account.isOnOwnServer
+          ) {
             if let host { pairing = host }
           }
           if let host, pairing == host {
@@ -579,6 +579,10 @@ private struct OnboardingComputerRow: View {
   let computer: AccountComputer
   /// Its code shows under it.
   let pairing: Bool
+  /// It connects without the user.
+  let connecting: Bool
+  /// The account is on a server of the user's own, where nothing is paired.
+  let own: Bool
   let pair: () -> Void
 
   var body: some View {
@@ -592,12 +596,16 @@ private struct OnboardingComputerRow: View {
       case .added:
         HStack(spacing: 4) {
           Image(icon: .check).font(.system(size: 16))
-          Text("Paired").font(.system(size: 14.5, weight: .medium))
+          (own ? Text("Connected") : Text("Paired")).font(.system(size: 14.5, weight: .medium))
         }
         .foregroundStyle(Palette.success)
+      case .connect where connecting:
+        ProgressView().controlSize(.small)
       case .connect where !pairing:
-        Button("Pair", action: pair).buttonStyle(.secondary(.small))
+        Button(action: pair) { own ? Text("Connect") : Text("Pair") }.buttonStyle(.secondary(.small))
       case .connect:
+        EmptyView()
+      case .remoteOff where own, .offline where own:
         EmptyView()
       case .remoteOff, .offline:
         Button("Pair") {}.buttonStyle(.secondary(.small)).disabled(true)

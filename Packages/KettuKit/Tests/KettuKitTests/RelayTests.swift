@@ -125,6 +125,9 @@ private func base64URLDecoded(_ text: String) -> Data? {
     #expect(!Relay.isTrusted("http://localhost:8799", main: "http://localhost:8798"))
     #expect(!Relay.isTrusted("http://evil.localhost:8798", main: "http://localhost:8798"))
     #expect(!Relay.isTrusted("http://10.0.0.2:8798", main: "http://10.0.0.1:8798"))
+    // A self-hosted relay vouches for no other name of its provider's.
+    #expect(Relay.isTrusted("https://ada.duckdns.org", main: "https://ada.duckdns.org"))
+    #expect(!Relay.isTrusted("https://eve.duckdns.org", main: "https://ada.duckdns.org"))
   }
 
   @Test func asksTheLastRelayFirstThenTheHostsThenTheMainOne() {

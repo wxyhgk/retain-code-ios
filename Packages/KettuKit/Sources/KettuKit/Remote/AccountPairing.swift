@@ -59,10 +59,11 @@ public enum Discovery {
   }
 
   /// The device's first message on the channel, with the group when it connects several
-  /// computers at once.
-  public static func commitMessage(_ nonce: Data, group: PairGroup? = nil) -> JSONValue {
+  /// computers at once. `unattended` asks the host to go by the account's key alone, in no group; a
+  /// host too old to ends the connection there, before it would ask its owner.
+  public static func commitMessage(_ nonce: Data, group: PairGroup? = nil, unattended: Bool = false) -> JSONValue {
     var message: JSONObject = ["type": "pair-commit", "commit": .string(commit(nonce))]
-    if let group { message["group"] = group.json }
+    if unattended { message["unattended"] = true } else if let group { message["group"] = group.json }
     return .object(message)
   }
 
@@ -553,7 +554,8 @@ public enum AccountPairingFailure: String, Hashable, Sendable {
 /// One pairing with a computer of the account: the relay joins this device to it, the discovery
 /// handshake and the code's exchange follow, then the hello; the user says whether the codes match
 /// and the computer's owner adds the device, after which the computer is kept in `store`. The
-/// connection then ends, and the app connects to the computer as to any it knows.
+/// connection then ends, and the app connects to the computer as to any it knows. On a self-hosted
+/// account both sides prove instead that they hold the account's key, which takes neither.
 public actor AccountPairing {
   public enum Step: Hashable, Sendable {
     case connecting
@@ -579,6 +581,9 @@ public actor AccountPairing {
   private let deviceKey: @Sendable () throws -> NoiseKeyPair
   private let store: KnownHostStore?
   private let mainRelay: String
+  private let readKey: @Sendable () async -> Data?
+  private var accountKey: Data?
+  private let unattended: Bool
   private let connect: Connect
   private let continuation: AsyncStream<Step>.Continuation
   private let stream: AsyncStream<Step>
@@ -590,12 +595,21 @@ public actor AccountPairing {
   public private(set) var transcript: DiscoveryTranscript?
   private var matched = false
   private var done = false
+  /// Shows the code once the host had its time to take the proof.
+  private var showing: Task<Void, Never>?
+  /// How long a host has to take the account's proof before the code shows instead.
+  private static let proofWait = Duration.seconds(2)
 
-  /// - Parameter group: the computers this one is connected with under one code, its own among them.
+  /// - Parameters:
+  ///   - group: the computers this one is connected with under one code, its own among them.
+  ///   - accountKey: the account's pairing key: a host that holds it too needs no code.
+  ///   - unattended: nobody is there to compare a code, so only the account's key can pair.
   public init(
     host: AccountHost, group: PairGroup? = nil, device: PairingDevice, client: ClientInfo,
     deviceKey: @escaping @Sendable () throws -> NoiseKeyPair, store: KnownHostStore?,
-    mainRelay: String = Relay.main, connect: @escaping Connect
+    mainRelay: String = Relay.main, accountKey: @escaping @Sendable () async -> Data? = { nil },
+    unattended: Bool = false,
+    connect: @escaping Connect
   ) {
     self.host = host
     self.group = group
@@ -604,6 +618,8 @@ public actor AccountPairing {
     self.deviceKey = deviceKey
     self.store = store
     self.mainRelay = mainRelay
+    readKey = accountKey
+    self.unattended = unattended
     self.connect = connect
     (stream, continuation) = AsyncStream.makeStream()
   }
@@ -613,7 +629,8 @@ public actor AccountPairing {
   public init(
     host: AccountHost, group: PairGroup? = nil, device: PairingDevice, client: ClientInfo,
     deviceKey: @escaping @Sendable () throws -> NoiseKeyPair, store: KnownHostStore?,
-    relay access: RemoteChannel.RelayAccess,
+    relay access: RemoteChannel.RelayAccess, accountKey: @escaping @Sendable () async -> Data? = { nil },
+    unattended: Bool = false,
     timeout: Duration = .seconds(15)
   ) {
     let endpoints = host.relayEndpoints.isEmpty ? host.relays.map { RelayEndpoint(origin: $0) } : host.relayEndpoints
@@ -621,7 +638,7 @@ public actor AccountPairing {
     let (relays, id) = (endpoints, host.relayId)
     self.init(
       host: host, group: group, device: device, client: client, deviceKey: deviceKey, store: store,
-      mainRelay: access.main
+      mainRelay: access.main, accountKey: accountKey, unattended: unattended
     ) {
       if ownOnly {
         // 纯自建中继免账号拨号：不受官方中继开关限制，绝不读取或发送官方令牌，且拒绝码不映射为账号错误。
@@ -691,11 +708,13 @@ public actor AccountPairing {
     guard !done else { return }
     done = true
     task?.cancel()
+    showing?.cancel()
     transport?.close()
     continuation.finish()
   }
 
   private func run() async {
+    accountKey = await readKey()
     let opened: (any Transport, String)
     do {
       opened = try await connect()
@@ -723,7 +742,9 @@ public actor AccountPairing {
       let hash = try handshake.handshakeHash
       var channel = NoiseChannel(ciphers: try handshake.split())
       let nonce = Discovery.nonce()
-      for frame in try channel.seal(.json(Discovery.commitMessage(nonce, group: group))) { try transport.send(frame) }
+      for frame in try channel.seal(.json(Discovery.commitMessage(nonce, group: group, unattended: unattended))) {
+        try transport.send(frame)
+      }
       var hostNonce: Data?
       while hostNonce == nil {
         guard case .json(let value)? = try channel.open(try await transport.receive()) else { continue }
@@ -738,14 +759,23 @@ public actor AccountPairing {
       for frame in try channel.seal(.json(Discovery.revealMessage(nonce))) { try transport.send(frame) }
       let transcript = DiscoveryTranscript(handshakeHash: hash, hostNonce: hostNonce!, deviceNonce: nonce)
       let code = transcript.code
-      for frame in try channel.seal(.json(helloMessage(client, pairing: device, deviceListWatch: true))) {
-        try transport.send(frame)
-      }
+      let proof = accountKey.flatMap { AccountKey.proof($0, side: .device, transcript: transcript) }
+      if unattended, proof == nil { return fail(.rejected) }
+      let hello = helloMessage(
+        client, pairing: device, deviceListWatch: true, accountProof: proof, unattended: unattended)
+      for frame in try channel.seal(.json(hello)) { try transport.send(frame) }
       guard !done else { return }
       self.channel = channel
       self.code = code
       self.transcript = transcript
-      continuation.yield(.compare(code: code, matched: false))
+      if proof == nil {
+        continuation.yield(.compare(code: code, matched: false))
+      } else if !unattended {
+        showing = Task { [weak self] in
+          guard (try? await Task.sleep(for: Self.proofWait)) != nil else { return }
+          await self?.showCode()
+        }
+      }
       try await waitForWelcome(transport, origin: origin)
     } catch {
       guard !done else { return }
@@ -753,6 +783,18 @@ public actor AccountPairing {
         "Pairing with a computer of the account ended: \(String(describing: error))")
       fail(lastClosing.map(Self.failure) ?? .void)
     }
+  }
+
+  /// The host did not answer the proof at once, so it asks its owner: the code decides.
+  private func showCode() {
+    guard !done, !matched, let code else { return }
+    continuation.yield(.compare(code: code, matched: false))
+  }
+
+  /// Whether the host proved on this exchange that it holds the account's key.
+  private func vouched(_ welcome: Welcome) -> Bool {
+    guard let accountKey, let transcript else { return false }
+    return AccountKey.proves(welcome.accountProof, accountKey, side: .host, transcript: transcript)
   }
 
   /// The closing reason the computer gave last, kept for when its connection ends.
@@ -770,6 +812,8 @@ public actor AccountPairing {
         continue
       }
       guard let welcome = Welcome(json: value) else { continue }
+      // Unless the user matched the code, only the account's key can say the host is the right one.
+      guard matched || vouched(welcome) else { return fail(.void) }
       return added(welcome, via: origin)
     }
   }

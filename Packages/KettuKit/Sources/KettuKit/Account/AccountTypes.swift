@@ -133,6 +133,16 @@ public enum SignInFailure: String, Hashable, Sendable {
   case deviceLimit = "device-limit"
   /// The system's web sign-in could not open.
   case local
+  /// The email address or the password is wrong.
+  case password
+  /// Too many wrong passwords; the service takes none for a while.
+  case attempts
+  /// No self-hosted account service answers at the address.
+  case notAServer = "not-a-server"
+  /// The service's copy of the account key does not open with the password it took.
+  case unreadableKey = "unreadable-key"
+  /// The server is of a version that does not take this app yet.
+  case oldServer = "old-server"
 
   init(_ error: any Error) {
     if error is AccountNetworkError {
@@ -142,9 +152,19 @@ public enum SignInFailure: String, Hashable, Sendable {
         self = .deviceLimit
       } else if error.code == "account_disabled" || error.reason == "account_disabled" {
         self = .disabled
+      } else if error.code == "invalid_grant", error.reason == "password" {
+        self = .password
+      } else if error.code == "too_many_attempts" {
+        self = .attempts
+      } else if error.code == "invalid_client" {
+        self = .oldServer
       } else {
         self = .service
       }
+    } else if error is NotAPasswordService {
+      self = .notAServer
+    } else if error is AccountKeyUnreadable {
+      self = .unreadableKey
     } else {
       self = .local
     }

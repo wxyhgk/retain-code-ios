@@ -42,6 +42,12 @@ final class AccountModel {
     entitledRelayGroups.contains(.official)
   }
 
+  /// Whether the account is on a server of the user's own, where signing in is all a computer needs
+  /// to be connected and nothing is managed on Kettu's website.
+  var isOnOwnServer: Bool { services.isOwn }
+  /// The account's pairing key, which its computers take in place of a code; nil on Kettu's service.
+  var pairingKey: @Sendable () async -> Data? { { [core] in await core.pairingKey } }
+
   /// The account's page on the website, where the profile, sign-in methods, devices, subscription
   /// and deleting the account are managed.
   var manageURL: URL { core.page("/account/") }
@@ -49,9 +55,9 @@ final class AccountModel {
   /// room after a sign-in stopped at the plan's device limit.
   var devicesURL: URL { core.page("/account/devices/") }
   /// The website's privacy policy.
-  var privacyURL: URL { core.page("/privacy/") }
+  var privacyURL: URL { Self.site("/privacy/") }
   /// The website's downloads of Kettu for computers.
-  var downloadURL: URL { core.page("/download/") }
+  var downloadURL: URL { Self.site("/download/") }
   /// Sends a problem report of this iPhone with the account; its id.
   func submitReport(bundle: Data, description: String) async throws -> String {
     try await core.submitReport(
@@ -60,11 +66,16 @@ final class AccountModel {
   }
 
   /// The Kettu website home page.
-  var websiteURL: URL { core.page("/") }
+  var websiteURL: URL { Self.site("/") }
   /// The website's documentation.
-  var docsURL: URL { core.page("/docs/") }
+  var docsURL: URL { Self.site("/docs/") }
   /// The website's list of releases.
-  var changelogURL: URL { core.page("/changelog/") }
+  var changelogURL: URL { Self.site("/changelog/") }
+
+  /// A page of the project's website, whichever server the account is on.
+  private static func site(_ path: String) -> URL {
+    AccountService(base: CloudServices.site).page(path, language: language)
+  }
 
   /// How hosts are reached through the Kettu relay with this account's relay token.
   let relayAccess: RemoteChannel.RelayAccess
@@ -101,7 +112,8 @@ final class AccountModel {
   init(services: CloudServices = .current) {
     self.services = services
     let core = KettuAccount(
-      service: AccountService(base: services.account), client: Self.client, language: { Self.language })
+      service: AccountService(base: services.account), store: services.store, client: Self.client,
+      language: { Self.language })
     self.core = core
     // The kept sign-in at once, so the hosts of another account are folded from the first frame.
     status = core.launchStatus
@@ -110,7 +122,7 @@ final class AccountModel {
       rawValue: UserDefaults.standard.string(forKey: AccountModel.preferredRelayKey))
     let regions = RelayRegionService(
       main: services.relay, keys: services.regionKeys,
-      file: (AppGroup.container ?? URL.applicationSupportDirectory).appending(path: "relay-regions.json"),
+      file: services.regionsFile,
       accessToken: { await core.accessToken(refused: $0) }, exchange: { try await core.relayToken() },
       preference: initialPreference)
     self.regions = regions
@@ -151,6 +163,23 @@ final class AccountModel {
     signing = task
     defer { signing = nil }
     return await task.value
+  }
+
+  /// Signs in to a server of the user's own, and returns how it ended.
+  @discardableResult
+  func signIn(email: String, password: String) async -> AccountStatus {
+    if let signing { return await signing.value }
+    let core = core
+    let task = Task { await core.signIn(email: email, password: password) }
+    signing = task
+    defer { signing = nil }
+    return await task.value
+  }
+
+  /// Stops following the account, once another server's stands in for it.
+  func close() {
+    watching?.cancel()
+    Task { [regions] in await regions.setActive(false) }
   }
 
   /// Closes a sign-in in progress; the app stays signed out.
@@ -245,8 +274,8 @@ final class AccountModel {
   }
 }
 
-/// Where the app finds Kettu's services: the project's own, or in a Debug build the copies run
-/// locally, named by a launch argument (`-KettuAccountURL http://localhost:47870`,
+/// Where the app finds its account and relay: the server of the user's own it last signed in to, one
+/// address for both; else the project's services, or in a Debug build the copies run locally, named by a launch argument (`-KettuAccountURL http://localhost:47870`,
 /// `-KettuRelayURL http://localhost:47871`) or the environment (`KETTU_ACCOUNT_URL`,
 /// `KETTU_RELAY_URL`), with the keys of the local relay's region list
 /// (`-KettuRegionKeys id=key` or `KETTU_REGION_KEYS`), which the project's relay never takes.
@@ -257,10 +286,57 @@ struct CloudServices: Sendable {
   var relay: String
   /// The keys the relay's region list may be signed with.
   var regionKeys = RelayRegions.keys
+  /// Whether it is a server of the user's own.
+  var isOwn = false
 
   static let production = CloudServices(account: AccountService.production, relay: Relay.main)
 
+  /// A server of the user's own. It signs no list of regions, so none is taken: its account's token
+  /// goes to this address alone.
+  static func own(_ server: URL) -> CloudServices {
+    CloudServices(account: server, relay: server.absoluteString, regionKeys: [:], isOwn: true)
+  }
+
+  /// Where the account signed in to it is kept on this device.
+  var store: AccountStore { AccountStore(server: isOwn ? account : nil) }
+
+  var regionsFile: URL {
+    (AppGroup.container ?? URL.applicationSupportDirectory)
+      .appending(path: isOwn ? "relay-regions-own.json" : "relay-regions.json")
+  }
+
+  private static let serverKey = "accountServer"
+
+  /// The address and the email typed last, to start the next sign-in with.
+  static var lastServer: String { UserDefaults.standard.string(forKey: "accountServerTyped") ?? "" }
+  static var lastEmail: String { UserDefaults.standard.string(forKey: "accountEmailTyped") ?? "" }
+
+  static func remember(server: URL, email: String) {
+    UserDefaults.standard.set(server.absoluteString, forKey: "accountServerTyped")
+    UserDefaults.standard.set(email, forKey: "accountEmailTyped")
+  }
+
+  /// Uses these services from now on, at the next launch too.
+  func keep() {
+    if isOwn {
+      UserDefaults.standard.set(account.absoluteString, forKey: Self.serverKey)
+    } else {
+      UserDefaults.standard.removeObject(forKey: Self.serverKey)
+    }
+  }
+
   static var current: CloudServices {
+    if let kept = UserDefaults.standard.string(forKey: serverKey), let server = AccountService.ownServer(from: kept) {
+      return own(server)
+    }
+    return project
+  }
+
+  /// The project's website, whose pages the app links to.
+  static var site: URL { project.account }
+
+  /// The project's services, whatever server is in use.
+  static var project: CloudServices {
     #if DEBUG
       let given = { (argument: String, variable: String) in
         UserDefaults.standard.string(forKey: argument) ?? ProcessInfo.processInfo.environment[variable]

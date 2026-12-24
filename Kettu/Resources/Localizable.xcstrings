@@ -4261,6 +4261,16 @@
         }
       }
     },
+    "%@ will be signed out of your account and lose relay access until signed in again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@”会退出你的账号，重新登录前无法使用中继。"
+          }
+        }
+      }
+    },
     "%@ will disconnect from the official Kettu relay and stop sending notifications. It stays paired on your local network.": {
       "localizations": {
         "zh-Hans": {
@@ -9370,12 +9380,12 @@
         }
       }
     },
-    "A computer you sign out stays paired and still works on your local network.": {
+    "A computer you sign out still works on your local network.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出登录的电脑仍保持配对，可在本地网络中继续使用。"
+            "value": "退出登录的电脑仍可在本地网络中继续使用。"
           }
         }
       }
@@ -16846,6 +16856,26 @@
         }
       }
     },
+    "Connects by itself": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动连接"
+          }
+        }
+      }
+    },
+    "Couldn't reach this server. Check the address and your connection, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连不上这台服务器。请检查地址和网络后重试。"
+          }
+        }
+      }
+    },
     "Couldn't save the file": {
       "localizations": {
         "zh-Hans": {
@@ -21390,16 +21420,6 @@
         }
       }
     },
-    "Continue with kettu.sh": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "用 kettu.sh 继续"
-          }
-        }
-      }
-    },
     "Continued session": {
       "localizations": {
         "zh-Hans": {
@@ -22710,6 +22730,26 @@
         }
       }
     },
+    "Enter the server's address, starting with https unless it is on your own network.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入服务器地址。除非服务器在你自己的网络中，否则须以 https 开头。"
+          }
+        }
+      }
+    },
+    "Every computer signed in to your account connects to this %@ by itself.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登录了同一账号的电脑都会自动连接到这台 %@。"
+          }
+        }
+      }
+    },
     "It didn't start.": {
       "localizations": {
         "zh-Hans": {
@@ -22750,6 +22790,16 @@
         }
       }
     },
+    "No account server answers at this address. Check it and try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个地址没有账号服务器响应，请检查后重试。"
+          }
+        }
+      }
+    },
     "Open in Kettu's viewer": {
       "localizations": {
         "zh-Hans": {
@@ -22770,12 +22820,42 @@
         }
       }
     },
+    "Server address": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器地址"
+          }
+        }
+      }
+    },
+    "Server address, such as account.example.com": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "服务器地址，如 account.example.com"
+          }
+        }
+      }
+    },
     "sessions": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "会话"
+          }
+        }
+      }
+    },
+    "Sign in with kettu.sh instead": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用 kettu.sh 登录"
           }
         }
       }
@@ -27804,26 +27884,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "邮箱"
-          }
-        }
-      }
-    },
-    "Email code": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邮箱验证码"
-          }
-        }
-      }
-    },
-    "Email, GitHub, Google or Apple. It's free, and signing in the first time makes your account.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "邮箱、GitHub、Google 或 Apple 都行。免费，第一次登录就建好账号。"
           }
         }
       }
@@ -46482,16 +46542,6 @@
         }
       }
     },
-    "One-tap pairing": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一键配对"
-          }
-        }
-      }
-    },
     "One-way authorization:": {
       "localizations": {
         "zh-Hans": {
@@ -48164,16 +48214,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全屏打开"
-          }
-        }
-      }
-    },
-    "Opens kettu.sh in a secure sheet, then brings you back.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在安全的窗口里打开 kettu.sh，完成后自动回来。"
           }
         }
       }
@@ -61718,16 +61758,6 @@
         }
       }
     },
-    "Sign in to Kettu": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录 Kettu 账号"
-          }
-        }
-      }
-    },
     "Sign in to Kettu first": {
       "localizations": {
         "zh-Hans": {
@@ -66096,6 +66126,26 @@
         }
       }
     },
+    "The account you made on your computer. Its computers connect by themselves once you sign in.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填写你在电脑上创建的账号。登录后，该账号下的电脑会自动连接。"
+          }
+        }
+      }
+    },
+    "The email or password is wrong.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邮箱或密码不正确。"
+          }
+        }
+      }
+    },
     "The Kettu relay needs a Kettu account. Computers on your own relay still connect without one.": {
       "localizations": {
         "zh-Hans": {
@@ -66182,6 +66232,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ 正在运行屏幕保护程序。这台设备只是观看，所以 Kettu 不会关掉它。关闭“仅观看”即可让它退出，也可以等它结束，画面会自动出现。"
+          }
+        }
+      }
+    },
+    "The server's copy of your account key doesn't open with this password. Sign in on a computer.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用这个密码打不开服务器上保存的账号密钥，请在电脑上登录。"
           }
         }
       }
@@ -69752,12 +69812,32 @@
         }
       }
     },
+    "This server couldn't finish signing you in. Try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台服务器没能完成登录，请重试。"
+          }
+        }
+      }
+    },
     "This server is no longer in Kettu.": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "这个服务器已经不在 Kettu 里了。"
+          }
+        }
+      }
+    },
+    "This server is too old for this app. Update RetainCode on the computer that runs it.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这台服务器的版本太旧，不支持此 App。请在运行服务器的电脑上更新 RetainCode。"
           }
         }
       }
@@ -70600,6 +70680,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "太大，无法预览"
+          }
+        }
+      }
+    },
+    "Too many attempts. Wait a few minutes, then try again.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尝试次数过多，请过几分钟再试。"
           }
         }
       }
@@ -76400,12 +76490,12 @@
         }
       }
     },
-    "With a Kettu account": {
+    "With an account": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Kettu 账号"
+            "value": "使用账号"
           }
         }
       }
@@ -76426,6 +76516,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "连同原来的密钥"
+          }
+        }
+      }
+    },
+    "With the account on your own server, or one on kettu.sh. Your computers show up by themselves.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用你自己服务器上的账号，或 kettu.sh 的账号。登录后，你的电脑会自动出现。"
           }
         }
       }
@@ -77930,6 +78030,16 @@
         }
       }
     },
+    "Your own server": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你自己的服务器"
+          }
+        }
+      }
+    },
     "Your own · %@": {
       "localizations": {
         "zh-Hans": {
@@ -77956,6 +78066,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "你自己装的，由 SDK 运行。"
+          }
+        }
+      }
+    },
+    "Your password never leaves this %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密码不会离开这台 %@。"
           }
         }
       }
@@ -90206,16 +90326,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "在这台 %@ 上登录"
-          }
-        }
-      }
-    },
-    "Sign in or create one": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登录或注册"
           }
         }
       }

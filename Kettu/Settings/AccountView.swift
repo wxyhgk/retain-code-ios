@@ -1,4 +1,3 @@
-import AuthenticationServices
 import KettuKit
 import SwiftUI
 
@@ -7,13 +6,13 @@ import SwiftUI
 struct AccountView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @State private var clients: [AccountClient]?
   @State private var failed = false
   @State private var problem: String?
   @State private var signingOutClient: AccountClient?
   @State private var confirmingSwitch = false
   @State private var switching = false
+  @State private var signingIn = false
 
   @State private var confirmingSignOut = false
 
@@ -45,12 +44,18 @@ struct AccountView: View {
         SetHead(Text("Signed in on"), count: clients?.count)
       } footer: {
         FormFootnoteMark {
-          Text("A computer you sign out stays paired and still works on your local network.")
+          Text("A computer you sign out still works on your local network.")
         }
       }
       Section {
-        Link(destination: app.account.manageURL) {
-          SetRow(Text("Name, photo and password"), lead: .icon(.external), value: Text(verbatim: "kettu.sh"))
+        if app.account.isOnOwnServer {
+          SetRow(
+            Text("Server"), lead: .icon(.server),
+            value: Text(verbatim: app.account.services.account.host() ?? ""))
+        } else {
+          Link(destination: app.account.manageURL) {
+            SetRow(Text("Name, photo and password"), lead: .icon(.external), value: Text(verbatim: "kettu.sh"))
+          }
         }
         SetAction(chevron: false) {
           confirmingSwitch = true
@@ -62,14 +67,16 @@ struct AccountView: View {
         .disabled(switching)
         SetDanger(title: Text("Sign out"), icon: .logout) { confirmingSignOut = true }
       }
-      Section {
-        Link(destination: app.account.manageURL) {
-          SetLabel(title: Text("Delete account…"), lead: .icon(.trash), danger: true)
-            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-        }
-      } footer: {
-        FormFootnoteMark {
-          Text("Opens kettu.sh, where you can export your data first.")
+      if !app.account.isOnOwnServer {
+        Section {
+          Link(destination: app.account.manageURL) {
+            SetLabel(title: Text("Delete account…"), lead: .icon(.trash), danger: true)
+              .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+          }
+        } footer: {
+          FormFootnoteMark {
+            Text("Opens kettu.sh, where you can export your data first.")
+          }
         }
       }
     }
@@ -92,7 +99,9 @@ struct AccountView: View {
       Button("Cancel", role: .cancel) {}
       Button("Sign out", role: .destructive) { signOut(client) }
     } message: { client in
-      if client.isComputer {
+      if app.account.isOnOwnServer {
+        Text("\(client.name) will be signed out of your account and lose relay access until signed in again.")
+      } else if client.isComputer {
         Text(
           "\(client.name) will disconnect from the official Kettu relay and stop sending notifications. It stays paired on your local network."
         )
@@ -101,6 +110,15 @@ struct AccountView: View {
       }
     }
     .signOutConfirmation(isPresented: $confirmingSignOut) { Task { await app.account.signOut() } }
+    .accountSignIn(isPresented: $signingIn) { status in
+      if status.account != nil { Task { await load() } }
+    }
+    // Closed without signing in, there is no account left to show.
+    .onChange(of: signingIn) {
+      guard !signingIn, switching else { return }
+      switching = false
+      if !app.account.isSignedIn && !app.account.isSigningIn { dismiss() }
+    }
     .alert(String(localized: "Switch Kettu account?"), isPresented: $confirmingSwitch) {
       Button("Cancel", role: .cancel) {}
       Button("Switch account") { switchAccount() }
@@ -179,17 +197,8 @@ struct AccountView: View {
   private func switchAccount() {
     switching = true
     Task {
-      defer { switching = false }
       await app.account.signOut()
-      let result = await app.account.signIn(using: webAuthenticationSession)
-      if case .signedOut(_, let failed?) = result {
-        problem = failed.notice
-        dismiss()
-      } else if app.account.isSignedIn {
-        await load()
-      } else {
-        dismiss()
-      }
+      signingIn = true
     }
   }
 }

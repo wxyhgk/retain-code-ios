@@ -1,4 +1,3 @@
-import AuthenticationServices
 import KettuKit
 import SwiftUI
 
@@ -103,8 +102,8 @@ struct PairingFailureView: View {
   let model: PairingModel
   let error: PairingError
   let close: () -> Void
-  @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @Environment(\.openURL) private var openURL
+  @State private var signingIn = false
 
   private var device: String { UIDevice.current.model }
 
@@ -141,6 +140,7 @@ struct PairingFailureView: View {
         .padding(.leading, 20)
         .padding(.top, 4)
     }
+    .accountSignIn(isPresented: $signingIn, done: model.signInEnded)
   }
 
   private func bullet(_ text: Text) -> some View {
@@ -243,14 +243,19 @@ struct PairingFailureView: View {
       Button("Try again", action: model.retry).buttonStyle(.primary(.large, fill: true))
       Button("Scan again", action: model.scanAgain).buttonStyle(.secondary(.large, fill: true))
     case .signedOut:
-      Button("Sign in to Kettu") { model.signIn(using: webAuthenticationSession) }
+      Button("Sign in") { signingIn = true }
         .buttonStyle(.primary(.large, fill: true))
         .disabled(model.app.account.isSigningIn)
       Button("Scan again", action: model.scanAgain).buttonStyle(.secondary(.large, fill: true))
     case .closing(.otherAccount):
-      Button("Sign in with that account") { model.switchAccount(using: webAuthenticationSession) }
-        .buttonStyle(.primary(.large, fill: true))
-        .disabled(model.app.account.isSigningIn)
+      Button("Sign in with that account") {
+        Task {
+          await model.app.account.signOut()
+          signingIn = true
+        }
+      }
+      .buttonStyle(.primary(.large, fill: true))
+      .disabled(model.app.account.isSigningIn)
       Button("Scan again", action: model.scanAgain).buttonStyle(.secondary(.large, fill: true))
     case .deviceLimit:
       Button("Manage devices on kettu.sh") {

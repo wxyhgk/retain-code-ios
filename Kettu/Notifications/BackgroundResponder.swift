@@ -110,12 +110,13 @@ enum BackgroundResponder {
       (ShownLanguage.code ?? Bundle.main.preferredLocalizations.first)?.hasPrefix("zh") == true ? "zh-CN" : "en"
     }
     let core = KettuAccount(
-      service: AccountService(base: services.account), client: accountClient, language: language)
+      service: AccountService(base: services.account), store: services.store, client: accountClient,
+      language: language)
     let accountId = core.launchStatus.account?.profile.id
     let preference = RelayPreference(rawValue: UserDefaults.standard.string(forKey: AccountModel.preferredRelayKey))
     let regions = RelayRegionService(
       main: services.relay, keys: services.regionKeys,
-      file: (AppGroup.container ?? URL.applicationSupportDirectory).appending(path: "relay-regions.json"),
+      file: services.regionsFile,
       accessToken: { await core.accessToken(refused: $0) },
       exchange: { try await core.relayToken() },
       preference: preference)

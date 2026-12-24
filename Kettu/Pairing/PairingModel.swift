@@ -1,4 +1,3 @@
-import AuthenticationServices
 import KettuKit
 import Observation
 import SwiftUI
@@ -125,19 +124,10 @@ final class PairingModel {
     }
   }
 
-  /// Signs in to Kettu, as a code with relays alone needs, then pairs again with the same code.
-  func signIn(using session: WebAuthenticationSession) {
-    Task {
-      if await app.account.signIn(using: session).account != nil { connect() }
-    }
-  }
-
-  /// Signs out of this account and in to the computer's, then pairs again with the same code.
-  func switchAccount(using session: WebAuthenticationSession) {
-    Task {
-      await app.account.signOut()
-      if await app.account.signIn(using: session).account != nil { connect() }
-    }
+  /// Pairs again with the same code once signed in, as a code with relays alone needs, or to the
+  /// computer's account in place of this one.
+  func signInEnded(_ status: AccountStatus) {
+    if status.account != nil { connect() }
   }
 
   func scanAgain() {

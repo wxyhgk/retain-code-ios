@@ -27,6 +27,11 @@ struct AccountPairSheet: View {
           .font(Typography.scaled(14, relativeTo: .subheadline))
           .foregroundStyle(Palette.ink3)
           .padding(.top, 3)
+      } else if app.account.isOnOwnServer {
+        Text(verbatim: host.info.system ?? host.platform)
+          .font(Typography.scaled(14, relativeTo: .subheadline))
+          .foregroundStyle(Palette.ink3)
+          .padding(.top, 3)
       } else {
         Text("\(Text(verbatim: host.info.system ?? host.platform)) · Official relay")
           .font(Typography.scaled(14, relativeTo: .subheadline))

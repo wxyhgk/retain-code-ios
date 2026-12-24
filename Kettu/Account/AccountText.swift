@@ -14,6 +14,13 @@ extension SignInFailure {
           "Your plan's devices are all signed in. Sign one out on kettu.sh, then sign in again."
       )
     case .local: String(localized: "The sign-in page couldn't open. Try again.")
+    case .password: String(localized: "The email or password is wrong.")
+    case .attempts: String(localized: "Too many attempts. Wait a few minutes, then try again.")
+    case .notAServer: String(localized: "No account server answers at this address. Check it and try again.")
+    case .oldServer:
+      String(localized: "This server is too old for this app. Update RetainCode on the computer that runs it.")
+    case .unreadableKey:
+      String(localized: "The server's copy of your account key doesn't open with this password. Sign in on a computer.")
     }
   }
 }

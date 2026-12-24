@@ -376,7 +376,7 @@ struct DiscoveryVectors: Decodable {
 /// handshake, the nonce for the commit, the code once the device reveals, then the hello; it adds
 /// the device once its owner says add and the device has confirmed the code.
 private final class DiscoveringHost: Sendable {
-  enum Owner { case add, reject, otherAccount, vanish }
+  enum Owner { case add, reject, otherAccount, vanish, impostor }
 
   let key = NoiseKeyPair()
   let received = Mutex<[JSONValue]>([])
@@ -385,7 +385,13 @@ private final class DiscoveringHost: Sendable {
   /// The account its welcome names.
   let account: String?
 
-  init(account: String? = nil) { self.account = account }
+  /// The account's pairing key, with which it takes a device that proves it without a code.
+  let accountKey: Data?
+
+  init(account: String? = nil, accountKey: Data? = nil) {
+    self.account = account
+    self.accountKey = accountKey
+  }
 
   func serve(_ transport: MemoryTransport, owner: Owner) async throws {
     var handshake = try NoiseHandshake(
@@ -421,19 +427,35 @@ private final class DiscoveringHost: Sendable {
       transport.close()
       return
     }
-    guard owner == .add else {
+    guard owner == .add || owner == .impostor else {
       try send(["type": "closing", "reason": owner == .reject ? "rejected" : "other_account"])
       transport.close()
       return
     }
-    let confirm = try await next()
-    #expect(confirm == ["type": "pair-confirm"])
+    let exchange = try #require(transcript.withLock { $0 })
+    let vouched = accountKey.map {
+      AccountKey.proves(hello["accountProof"]?.stringValue, $0, side: .device, transcript: exchange)
+    }
+    if vouched != true, owner != .impostor {
+      if hello["unattended"] == true {
+        try send(["type": "closing", "reason": "rejected"])
+        transport.close()
+        return
+      }
+      let confirm = try await next()
+      #expect(confirm == ["type": "pair-confirm"])
+    }
     var welcome: JSONObject = [
       "type": "welcome", "protocol": 3, "host": ["name": "Mac Studio", "platform": "darwin", "version": "0.2.1"],
       "features": [], "terminal": false, "addresses": [["host": "192.168.1.20", "port": 47123]],
       "device": ["id": "0f6e1ad3b8e2c47d95a6b1f0c3d2e4a5", "name": "Amigoer's iPhone"],
     ]
     if let account { welcome["account"] = .string(account) }
+    if let accountKey, vouched == true {
+      welcome["accountProof"] = AccountKey.proof(accountKey, side: .host, transcript: exchange).map(JSONValue.string)
+    }
+    // Someone in the middle can at best send the device's own proof back.
+    if owner == .impostor { welcome["accountProof"] = hello["accountProof"] }
     try send(.object(welcome))
   }
 }
@@ -443,7 +465,8 @@ private final class DiscoveringHost: Sendable {
 
   private static func pairing(
     _ host: DiscoveringHost, owner: DiscoveringHost.Owner, store: KnownHostStore?, account: String? = nil,
-    group: PairGroup? = nil, ends: (MemoryTransport, MemoryTransport) = MemoryTransport.pair()
+    group: PairGroup? = nil, accountKey: Data? = nil, unattended: Bool = false,
+    ends: (MemoryTransport, MemoryTransport) = MemoryTransport.pair()
   ) -> (AccountPairing, Task<Void, any Error>) {
     let (device, hostEnd) = ends
     let serving = Task { try await host.serve(hostEnd, owner: owner) }
@@ -453,7 +476,8 @@ private final class DiscoveringHost: Sendable {
     let key = NoiseKeyPair()
     let pairing = AccountPairing(
       host: listed, group: group, device: PairingDevice(name: "Amigoer's iPhone", model: "iPhone"),
-      client: ClientInfo(version: "0.0.9", platform: "ios", account: account), deviceKey: { key }, store: store
+      client: ClientInfo(version: "0.0.9", platform: "ios", account: account), deviceKey: { key }, store: store,
+      accountKey: { accountKey }, unattended: unattended
     ) { (device, "https://relay.kettu.sh") }
     return (pairing, serving)
   }
@@ -512,6 +536,53 @@ private final class DiscoveringHost: Sendable {
     #expect(received.first { $0["type"]?.stringValue == "hello" }?["account"] == "acct-1")
     #expect(received.first { $0["type"]?.stringValue == "pair-commit" }?["group"] == group.json)
     #expect(await pairing.transcript == host.transcript.withLock { $0 })
+  }
+
+  private static let accountKey = Data(repeating: 6, count: 32)
+
+  @Test func addsAHostThatProvesTheAccountWithoutACode() async throws {
+    let host = DiscoveringHost(account: "acct-1", accountKey: Self.accountKey)
+    let (pairing, serving) = Self.pairing(
+      host, owner: .add, store: nil, account: "acct-1", accountKey: Self.accountKey, unattended: true)
+    var steps: [AccountPairing.Step] = []
+    for await step in pairing.steps() { steps.append(step) }
+    try await serving.value
+    #expect(steps.count == 2)
+    guard case .added(let known)? = steps.last else { return #expect(Bool(false)) }
+    #expect(known.publicKey == host.key.publicKey)
+    let received = host.received.withLock { $0 }
+    #expect(received.first?["unattended"] == true)
+    #expect(received.first { $0["type"]?.stringValue == "hello" }?["unattended"] == true)
+  }
+
+  @Test func addsNoHostThatDoesNotProveTheAccount() async throws {
+    // It has another key, or sends this device's own proof back.
+    for (key, owner) in [(Data(repeating: 7, count: 32), DiscoveringHost.Owner.add), (nil, .impostor)] {
+      let host = DiscoveringHost(accountKey: key)
+      let (pairing, serving) = Self.pairing(
+        host, owner: owner, store: nil, accountKey: Self.accountKey, unattended: true)
+      var steps: [AccountPairing.Step] = []
+      for await step in pairing.steps() { steps.append(step) }
+      try await serving.value
+      #expect(steps == [.connecting, .failed(owner == .impostor ? .void : .rejected)])
+    }
+  }
+
+  @Test func showsTheCodeWhenTheHostDoesNotTakeTheProof() async throws {
+    let host = DiscoveringHost()
+    let (pairing, serving) = Self.pairing(host, owner: .add, store: nil, accountKey: Self.accountKey)
+    var compared = false
+    var last: AccountPairing.Step?
+    for await step in pairing.steps() {
+      last = step
+      if case .compare(_, false) = step {
+        compared = true
+        await pairing.match(true)
+      }
+    }
+    try await serving.value
+    #expect(compared)
+    guard case .added? = last else { return #expect(Bool(false)) }
   }
 
   @Test func saysAHostOfAnotherAccountTurnedItAway() async throws {

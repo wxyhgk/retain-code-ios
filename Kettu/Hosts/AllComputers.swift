@@ -197,9 +197,10 @@ struct AllComputersSections: View {
       Section {
         ForEach(others) { computer in
           AccountComputerRow(
-            computer: computer, waiting: false, connect: { discovery.pairing = computer.host }, answer: {})
+            computer: computer, waiting: false, connecting: computer.host.map(app.connectsByItself) ?? false,
+            connect: { discovery.pairing = computer.host }, answer: {})
         }
-        if discovery.connectable.count >= 2 { ConnectAllRow(discovery: discovery) }
+        if discovery.connectable.count >= 2, !app.account.isOnOwnServer { ConnectAllRow(discovery: discovery) }
       } header: {
         Text("Also on your account")
       }

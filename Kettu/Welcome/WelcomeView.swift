@@ -33,7 +33,6 @@ enum OnboardingWay: String {
 /// cross-fades. Leaving midway comes back to the same step.
 struct WelcomeView: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @AppStorage("onboardingSteps") private var savedSteps = ""
   @AppStorage("onboardingWay") private var savedWay = ""
@@ -43,6 +42,7 @@ struct WelcomeView: View {
   @State private var choice: OnboardingWay?
   @State private var forward = true
   @State private var failure: SignInFailure?
+  @State private var signingIn = false
   @State private var pairing: PairingStart?
   @State private var restored = false
 
@@ -106,6 +106,7 @@ struct WelcomeView: View {
     } message: { failure in
       Text(failure.notice)
     }
+    .accountSignIn(isPresented: $signingIn, done: signInEnded)
     .fullScreenCover(item: $pairing) { pairing in
       PairingView(app: app, link: pairing.link, onboarding: way ?? .local, close: pairingClosed)
     }
@@ -221,21 +222,21 @@ struct WelcomeView: View {
     }
   }
 
-  /// Signs in through the website, then lists the account's computers, or says why it did not.
-  /// Going back from the computers skips signing in, which is done.
-  private func signIn() {
-    Task {
-      switch await app.account.signIn(using: webAuthenticationSession) {
-      case .signedIn:
-        forward = true
-        withAnimation(motion) {
-          steps.removeAll { $0 == .signIn || $0 == .deviceLimit }
-          steps.append(.computers)
-        }
-      case .signedOut(_, .deviceLimit?): if step != .deviceLimit { go(.deviceLimit) }
-      case .signedOut(_, let failed?): failure = failed
-      default: break
+  private func signIn() { signingIn = true }
+
+  /// Lists the account's computers once signed in, or says why it did not. Going back from the
+  /// computers skips signing in, which is done.
+  private func signInEnded(_ status: AccountStatus) {
+    switch status {
+    case .signedIn:
+      forward = true
+      withAnimation(motion) {
+        steps.removeAll { $0 == .signIn || $0 == .deviceLimit }
+        steps.append(.computers)
       }
+    case .signedOut(_, .deviceLimit?): if step != .deviceLimit { go(.deviceLimit) }
+    case .signedOut(_, let failed?): failure = failed
+    default: break
     }
   }
 

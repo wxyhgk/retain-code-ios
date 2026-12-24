@@ -1,3 +1,4 @@
+import AuthenticationServices
 import KettuKit
 import KettuP2P
 import Network
@@ -130,8 +131,17 @@ final class AppModel {
   var openedPairing: PairingStart?
   /// Face ID before Kettu shows, when the user turned it on.
   let lock = AppLock()
-  /// The Kettu account, which reaches hosts through the relay while signed in.
-  let account = AccountModel()
+  /// The account, which reaches hosts through the relay while signed in: Kettu's, or one on a server
+  /// of the user's own, for which another model takes its place.
+  private(set) var account = AccountModel()
+  /// On a server of the user's own, the account's computers being connected now, by their relay ids.
+  private(set) var joining: Set<String> = []
+  /// Those that did not take this device, and when to ask them again.
+  private var refusals: [String: Date] = [:]
+  /// Computers the user removed from this device, which only the user connects again.
+  private var leftHosts = Set(UserDefaults.standard.stringArray(forKey: "leftHosts") ?? []) {
+    didSet { defaults.set(leftHosts.sorted(), forKey: "leftHosts") }
+  }
   /// What the Overview read of its sessions and tasks, kept while it is closed.
   let overview = OverviewReads()
   /// Non-blocking Agent Inbox messages across all paired computers (`agentInbox.*`).
@@ -177,6 +187,10 @@ final class AppModel {
   @ObservationIgnored let ownRelayDiscoveryStore = OwnRelayDiscoveryStore()
   @ObservationIgnored private let deviceKeys = DeviceKeyStore.shared
   @ObservationIgnored private var peerSystem: LibDataChannelPeerSystem?
+  @ObservationIgnored private var following: Task<Void, Never>?
+  @ObservationIgnored private var looking: Task<Void, Never>?
+  /// The account being signed in to, which another server's becomes the app's only once it is.
+  @ObservationIgnored private var signingIn: AccountModel?
   @ObservationIgnored let deviceCache = DeviceCache()
   /// A read of what was shared is under way, and whether to read once more after it, for a share that
   /// came meanwhile.
@@ -238,10 +252,7 @@ final class AppModel {
 
   init() {
     pairingRequests.app = self
-    let regions = account.regions
-    peerSystem = LibDataChannelPeerSystem {
-      await regions.stunServers()
-    }
+    startPeerSystem()
     LegacyDefaults.remove(from: defaults)
     ShownLanguage.show(language.localization)
     ownRelayDiscoveries = (try? ownRelayDiscoveryStore.list()) ?? []
@@ -278,11 +289,74 @@ final class AppModel {
       account: account.signedInId.read, cellularOnly: cellularOnly)
   }
 
+  private func startPeerSystem() {
+    let regions = account.regions
+    peerSystem = LibDataChannelPeerSystem {
+      await regions.stunServers()
+    }
+  }
+
+  /// How the user signs in: on Kettu's website, or with a password to a server of their own.
+  enum SignInWay {
+    case website(WebAuthenticationSession)
+    case server(URL, email: String, password: String)
+  }
+
+  /// Signs in and returns how it ended. Another server than the one in use takes its place only once
+  /// signed in, so an address or password that does not work leaves the app as it was.
+  @discardableResult
+  func signIn(_ way: SignInWay) async -> AccountStatus {
+    let services: CloudServices =
+      switch way {
+      case .website: .project
+      case .server(let server, _, _): .own(server)
+      }
+    let moves = services.account != account.services.account
+    let model = moves ? AccountModel(services: services) : account
+    signingIn = model
+    defer { signingIn = nil }
+    let status =
+      switch way {
+      case .website(let session): await model.signIn(using: session)
+      case .server(_, let email, let password): await model.signIn(email: email, password: password)
+      }
+    guard moves else { return status }
+    guard status.account != nil else {
+      model.close()
+      return status
+    }
+    await use(model)
+    return status
+  }
+
+  func cancelSignIn() { signingIn?.cancelSignIn() }
+
+  /// Puts the account of another server in place: the one before is signed out, and every computer
+  /// is reached through the new one's relay.
+  private func use(_ model: AccountModel) async {
+    let old = account
+    following?.cancel()
+    looking?.cancel()
+    looking = nil
+    await old.signOut()
+    old.close()
+    model.services.keep()
+    account = model
+    joining = []
+    refusals = [:]
+    startPeerSystem()
+    let shown = Set(allHosts.map(\.id))
+    for host in knownHosts.hosts where shown.contains(host.id) { added(host) }
+    followAccount()
+    let regions = model.regions
+    await regions.setForeground(foreground)
+  }
+
   /// Reads the account at launch once the app is in front, and once signed in tries every host
   /// again at once, the relay now within reach.
   private func followAccount() {
     let statuses = account.statuses()
-    Task { [weak self] in
+    following = Task { [weak self] in
       var signedIn: Bool?
       var accountId = self?.account.signedInId.value
       for await status in statuses {
@@ -300,9 +374,64 @@ final class AppModel {
         if now {
           allHosts.forEach { $0.maybeBackfillDaemonAccount() }
         }
+        lookForComputers()
         // In the background the first return to the foreground reads it.
         if signedIn == nil && now && foreground { await account.refresh() }
         signedIn = now
+      }
+    }
+  }
+
+  /// On a server of the user's own, signing in is all it takes: while the app is in front, every
+  /// computer that comes online on the account is connected by itself.
+  private func lookForComputers() {
+    guard foreground, account.isOnOwnServer, account.isSignedIn else {
+      looking?.cancel()
+      looking = nil
+      return
+    }
+    guard looking == nil else { return }
+    looking = Task { [weak self] in
+      while !Task.isCancelled {
+        _ = await self?.accountHosts()
+        try? await Task.sleep(for: .seconds(20))
+      }
+    }
+  }
+
+  /// Whether one of the account's computers connects without the user, now or in a moment.
+  func connectsByItself(_ host: AccountHost) -> Bool {
+    account.isOnOwnServer && !host.isOwnRelayOnly && refusals[host.relayId] == nil
+      && !leftHosts.contains(KnownHost.deviceId(host.publicKey))
+  }
+
+  /// Connects the computers this device does not know yet, each by the account's key: it shows no
+  /// code and asks nobody, and a computer that would is asked again later.
+  private func join(_ listed: [AccountHost]) {
+    guard account.isOnOwnServer, foreground else { return }
+    let known = Set(knownHosts.hosts.map(\.publicKey))
+    for host in listed where !known.contains(host.publicKey) && !joining.contains(host.relayId) {
+      if let again = refusals[host.relayId], again <= .now { refusals[host.relayId] = nil }
+      guard connectsByItself(host) else { continue }
+      joining.insert(host.relayId)
+      let from = account
+      Task {
+        var failure: AccountPairingFailure?
+        for await step in accountPairing(host, unattended: true).steps() {
+          switch step {
+          case .added(let known): if account === from { added(known) }
+          case .failed(let why): failure = why
+          default: break
+          }
+        }
+        guard account === from else { return }
+        joining.remove(host.relayId)
+        // One that is away or busy is soon asked again; one that said no is left alone for longer.
+        switch failure {
+        case nil, .unreachable?, .hostOffline?, .signedOut?: break
+        case .busy?, .coolingDown?: refusals[host.relayId] = .now.addingTimeInterval(60)
+        default: refusals[host.relayId] = .now.addingTimeInterval(600)
+        }
       }
     }
   }
@@ -586,6 +715,7 @@ final class AppModel {
   /// Adds the host a pairing channel was welcomed by, in place of the one with its key, and goes on
   /// on that channel.
   func added(_ host: KnownHost, on channel: RemoteChannel) -> HostModel {
+    leftHosts.remove(host.id)
     if let old = allHosts.first(where: { $0.id == host.id }) {
       old.stop()
       allHosts.removeAll { $0.id == old.id }
@@ -620,6 +750,7 @@ final class AppModel {
     }
     if case .listed(let discovered) = result {
       await healOfflineHosts(from: discovered)
+      join(discovered)
     }
     return result
   }
@@ -722,13 +853,16 @@ final class AppModel {
   /// Pairs with one of the account's computers through the relay, comparing a code; the computer
   /// is kept once its owner adds this device. With `group`, its code is one of several shown as one.
   /// 同样支持自建中继免账号发现来源（未登录时 `client.account == nil`）。
-  func accountPairing(_ host: AccountHost, group: PairGroup? = nil) -> AccountPairing {
+  /// On a server of the user's own both sides prove the account instead, and `unattended` leaves the
+  /// code out altogether.
+  func accountPairing(_ host: AccountHost, group: PairGroup? = nil, unattended: Bool = false) -> AccountPairing {
     let deviceKeys = deviceKeys
     var client = client
     client.account = account.signedInId.value
     return AccountPairing(
       host: host, group: group, device: PairingDevice(name: deviceName, model: UIDevice.current.model),
-      client: client, deviceKey: { try deviceKeys.key() }, store: knownHosts, relay: account.relayAccess)
+      client: client, deviceKey: { try deviceKeys.key() }, store: knownHosts, relay: account.relayAccess,
+      accountKey: account.pairingKey, unattended: unattended)
   }
 
   /// Connects to a computer an account pairing added, in place of one with its key.
@@ -777,10 +911,12 @@ final class AppModel {
     }
     allHosts.forEach { $0.setForeground(foreground) }
     Task { [regions = account.regions] in await regions.setForeground(foreground) }
+    if !foreground { lookForComputers() }
     if foreground {
       startHosts()
       receiveShares()
       if account.isSignedIn { Task { await account.refresh() } }
+      lookForComputers()
       Task.detached(priority: .utility) { DeviceKeyStore.shared.ensureSharedKeychain() }
       Task { await NotificationsModel.shared.cameForward() }
       NotificationsModel.shared.syncLiveActivitiesNow(force: false)
@@ -1370,6 +1506,7 @@ final class AppModel {
       await NotificationsModel.shared.forget(host)
       host.stop()
     }
+    if account.isOnOwnServer { leftHosts.insert(host.id) }
     host.deleteCache()
     agentInbox.removeHost(host.id)
     allHosts.removeAll { $0.id == host.id }

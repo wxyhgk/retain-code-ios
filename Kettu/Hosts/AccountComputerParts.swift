@@ -48,6 +48,8 @@ extension AccountComputer {
 struct AccountComputerRow: View {
   let computer: AccountComputer
   let waiting: Bool
+  /// It connects without the user, so it asks for nothing.
+  var connecting = false
   let connect: () -> Void
   let answer: () -> Void
 
@@ -71,6 +73,8 @@ struct AccountComputerRow: View {
       .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] - 2 }
       Spacer(minLength: 4)
       switch computer.state {
+      case .connect where connecting:
+        ProgressView().controlSize(.small).accessibilityLabel(Text("Connecting…"))
       case .connect:
         Button("Connect", action: connect).buttonStyle(.primary(.small))
       case .added where waiting:

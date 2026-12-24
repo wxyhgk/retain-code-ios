@@ -43,6 +43,27 @@ public struct AccountService: Sendable {
     return trimmed.url
   }
 
+  /// The origin of the self-hosted service an address names, as the hosts' `account-address.ts`
+  /// reads it: plain http is taken only on a network of the user's own, where it goes without saying,
+  /// as `https` does elsewhere. Nil for anything else, and for Kettu's own service, which signs in on its website.
+  public static func ownServer(from text: String) -> URL? {
+    let typed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !typed.isEmpty, typed.utf8.count <= 2048 else { return nil }
+    var address = typed
+    if !typed.contains("://") {
+      let host = URLComponents(string: "https://\(typed)")?.host ?? ""
+      let near = OwnRelay.isLoopback(host) || DirectAddress.isPrivateLANHost(host)
+      address = "\(near ? "http" : "https")://\(typed)"
+    }
+    guard let parts = URLComponents(string: address), parts.query == nil, parts.fragment == nil,
+      parts.path.isEmpty || parts.path == "/", let origin = Relay.origin(of: address),
+      let host = URLComponents(string: origin)?.host
+    else { return nil }
+    if OwnRelay.problem(origin) == .kettu { return nil }
+    if origin.hasPrefix("http:"), !OwnRelay.isLoopback(host), !DirectAddress.isPrivateLANHost(host) { return nil }
+    return URL(string: origin)
+  }
+
   /// A page of the website, in `language` (`en` or `zh-CN`).
   public func page(_ path: String, language: String) -> URL {
     let prefix = language == "zh-CN" ? "/zh-CN" : ""
@@ -70,6 +91,31 @@ public struct AccountService: Sendable {
       "grant_type": "authorization_code", "client_id": Self.clientId, "code": code,
       "redirect_uri": Self.redirectURI, "code_verifier": verifier,
     ])
+  }
+
+  /// Whether a self-hosted service that signs in with a password answers at `base`.
+  func takesPasswords() async throws -> Bool {
+    do {
+      let body = try await send(URLRequest(url: base.appending(path: "api/v1/server")), path: "/api/v1/server")
+      return body?["service"]?.stringValue == "kettu-account" && body?["password"] == .bool(true)
+    } catch is AccountServiceError {
+      return false
+    }
+  }
+
+  /// Signs in to a self-hosted service with the key made from the password, which is never sent
+  /// itself; the account key comes back as the service keeps it, sealed.
+  func signIn(email: String, signInKey: String, client: AccountClientInfo) async throws
+    -> (tokens: TokenSet, sealedKey: String)
+  {
+    let body = try await request(
+      "/api/oauth/token",
+      form: [
+        "grant_type": "password", "client_id": Self.clientId, "username": email, "password": signInKey,
+        "client_info": client.json,
+      ])
+    guard let sealed = body?["account_key"]?.stringValue else { throw unexpected("/api/oauth/token") }
+    return (try tokens(body), sealed)
   }
 
   public func refresh(_ refreshToken: String) async throws -> TokenSet {
@@ -226,7 +272,10 @@ public struct AccountService: Sendable {
   }
 
   private func token(_ fields: [String: String]) async throws -> TokenSet {
-    let body = try await request("/api/oauth/token", form: fields)
+    try tokens(try await request("/api/oauth/token", form: fields))
+  }
+
+  private func tokens(_ body: JSONValue?) throws -> TokenSet {
     guard let access = body?["access_token"]?.stringValue, !access.isEmpty,
       let refresh = body?["refresh_token"]?.stringValue, !refresh.isEmpty,
       let expiresIn = body?["expires_in"]?.numberValue

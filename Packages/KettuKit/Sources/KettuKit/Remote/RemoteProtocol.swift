@@ -245,6 +245,8 @@ struct Welcome: Sendable, Hashable {
   var account: String?
   /// 对端为 daemon 时携带的运行模式与客户端信息；非 daemon 或旧版主机为 nil。
   var daemon: WelcomeDaemon?
+  /// While pairing with the account's key, the host's proof that it holds the key too.
+  var accountProof: String?
   /// From version 2, the token the next hello names to resume this session, once.
   var resume: String?
   /// From version 2, when the hello's session went on: the id of the last request the host read.
@@ -272,6 +274,7 @@ struct Welcome: Sendable, Hashable {
     deviceName = json["device"]?["name"]?.stringValue
     account = json["account"]?.stringValue.flatMap { isAccountId($0) ? $0 : nil }
     daemon = WelcomeDaemon(json: json["daemon"])
+    accountProof = json["accountProof"]?.stringValue
     guard version >= resumeVersion else { return }
     resume = json["resume"]?.stringValue.flatMap { Self.isToken($0) ? $0 : nil }
     resumed = json["resumed"]?["request"]?.intValue.flatMap { $0 >= 0 ? $0 : nil }
@@ -359,10 +362,13 @@ enum StandbyRequest: String, Sendable {
 
 /// The hello, with the device's name and model only while pairing; `regions` when the device
 /// reads the host's relay regions, and `standby` only with `resume`, to a host that keeps one. The
-/// client's account goes only when it is one the hosts take, since any other voids the hello.
+/// client's account goes only when it is one the hosts take, since any other voids the hello. While
+/// pairing, `accountProof` says this device holds the account's key, and `unattended` that nobody is
+/// there to compare a code, so the host adds it by the proof or not at all.
 func helloMessage(
   _ client: ClientInfo, pairing device: PairingDevice? = nil, resume: ResumeRequest? = nil, regions: Bool = false,
-  standby: StandbyRequest? = nil, deviceListWatch: Bool = false, role: HelloRole = .control, p2p: Bool = false
+  standby: StandbyRequest? = nil, deviceListWatch: Bool = false, role: HelloRole = .control, p2p: Bool = false,
+  accountProof: String? = nil, unattended: Bool = false
 ) -> JSONValue {
   var features: [JSONValue] = [
     .string(imageRefsFeature), .string(toolDigestsFeature), .string(toolOutputAppendFeature),
@@ -383,6 +389,8 @@ func helloMessage(
   if role == .data { hello["role"] = .string(role.rawValue) }
   if let account = client.account, isAccountId(account) { hello["account"] = .string(account) }
   if let device { hello["device"] = ["name": .string(device.name), "model": .string(device.model)] }
+  if let accountProof { hello["accountProof"] = .string(accountProof) }
+  if unattended { hello["unattended"] = true }
   if let resume {
     hello["resume"] = ["token": .string(resume.token), "received": .int(resume.received)]
     if let standby { hello["standby"] = .string(standby.rawValue) }

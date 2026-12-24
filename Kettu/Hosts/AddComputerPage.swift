@@ -74,11 +74,12 @@ struct AddComputerPage: View {
         ForEach(rows) { computer in
           AccountComputerRow(
             computer: computer, waiting: waits(computer),
+            connecting: computer.host.map(app.connectsByItself) ?? false,
             connect: { discovery.pairing = computer.host },
             answer: { if case .added(let id) = computer.state { app.pairingRequests.bringForward(id) } })
         }
         if rows.isEmpty { empty.foregroundStyle(Palette.ink3) }
-        if discovery.connectable.count >= 2 { ConnectAllRow(discovery: discovery) }
+        if discovery.connectable.count >= 2, !app.account.isOnOwnServer { ConnectAllRow(discovery: discovery) }
       } else if discovery.failed {
         HStack {
           Text("Couldn't load your computers.").foregroundStyle(Palette.ink3)

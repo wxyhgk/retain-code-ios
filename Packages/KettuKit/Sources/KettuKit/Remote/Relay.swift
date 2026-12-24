@@ -118,9 +118,11 @@ public enum Relay {
     else { return false }
     if relayHost == ourHost && relay.port == ours.port { return true }
     let labels = ourHost.split(separator: ".", omittingEmptySubsequences: false)
-    // A main relay on a name of its own, as localhost or an address, vouches for no other.
-    if labels.count < 3 || ourHost.allSatisfy({ $0.isNumber || $0 == "." }) { return false }
-    return relayHost.hasSuffix("." + labels.dropFirst().joined(separator: "."))
+    // Only Kettu's own relay has others beside it. Under a self-hosted one's parent domain, as a
+    // dynamic DNS provider's, may be anybody's.
+    let parent = labels.dropFirst().joined(separator: ".")
+    guard (OwnRelay.kettuDomains + ["kettu.test"]).contains(parent) else { return false }
+    return relayHost.hasSuffix("." + parent)
   }
 
   /// The region a relay other than the main one stands for, by the first label of its host, as

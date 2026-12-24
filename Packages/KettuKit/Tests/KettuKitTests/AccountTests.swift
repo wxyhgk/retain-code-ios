@@ -25,6 +25,8 @@ final class FakeAccountService: Sendable {
     /// The answer the token endpoint gives every exchange instead, as a full plan's.
     var exchangeError: (status: Int, body: String)?
     var lastForm: [String: String] = [:]
+    /// Set on a self-hosted service: the sign-in key it takes and the account key it keeps sealed.
+    var password: (signInKey: String, sealedKey: String)?
     /// Problem reports sent, each part of the form by its name.
     var reports: [[String: Data]] = []
     /// Metadata patches received on `PATCH /api/v1/me/clients/current`.
@@ -63,6 +65,8 @@ final class FakeAccountService: Sendable {
       state.lastForm = form
       switch path {
       case "/api/oauth/token": return token(form, &state)
+      case "/api/v1/server" where state.password != nil:
+        return (200, #"{"service":"kettu-account","version":1,"password":true,"signUp":"closed"}"#)
       case "/api/oauth/revoke":
         state.revokes.append(form["token"] ?? "")
         if let family = state.refreshTokens[form["token"] ?? ""]?.family { state.revoked[family] = "signed_out" }
@@ -148,6 +152,14 @@ final class FakeAccountService: Sendable {
       return (401, #"{"error":"invalid_client","error_description":"Unknown `client_id`."}"#)
     }
     switch form["grant_type"] {
+    case "password":
+      guard let password = state.password else { return (400, #"{"error":"unsupported_grant_type"}"#) }
+      guard form["username"] == "ada@example.com", form["password"] == password.signInKey else {
+        return grant("Wrong.", reason: "password")
+      }
+      state.families += 1
+      let (status, body) = issue(state.families)
+      return (status, body.dropLast() + #","account_key":"\#(password.sealedKey)"}"#)
     case "authorization_code":
       if let error = state.exchangeError { return error }
       guard let code = state.codes.removeValue(forKey: form["code"] ?? "") else { return grant("Not valid.") }

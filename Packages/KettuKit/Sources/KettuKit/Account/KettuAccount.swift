@@ -8,26 +8,31 @@ public final class AccountStore: Sendable {
   struct Stored: Codable, Hashable, Sendable {
     var refreshToken: String
     var account: SignedInAccount
+    /// On a self-hosted service, the key the account's computers know this device by.
+    var pairingKey: Data?
   }
 
-  private static let item = "kettu-account"
+  private let item: String
   private let store: any SecretStore
 
-  public init(store: any SecretStore = KeychainStore(service: "sh.kettu.ios")) {
+  /// - Parameter server: the self-hosted service signed in to, nil for Kettu's own. Each has an item
+  ///   of its own, so what one gave is never sent to another.
+  public init(server: URL? = nil, store: any SecretStore = KeychainStore(service: "sh.kettu.ios")) {
+    item = server.map { "kettu-account \($0.absoluteString)" } ?? "kettu-account"
     self.store = store
   }
 
   func read() throws -> Stored? {
-    guard let data = try store.read(account: Self.item) else { return nil }
+    guard let data = try store.read(account: item) else { return nil }
     return try JSONDecoder().decode(Stored.self, from: data)
   }
 
   func write(_ stored: Stored) throws {
-    try store.write(try JSONEncoder().encode(stored), account: Self.item)
+    try store.write(try JSONEncoder().encode(stored), account: item)
   }
 
   func remove() throws {
-    try store.delete(account: Self.item)
+    try store.delete(account: item)
   }
 }
 
@@ -43,6 +48,9 @@ public actor KettuAccount {
   public private(set) var status: AccountStatus
   /// The status the sign-in kept on this device gave at launch, readable at once.
   public nonisolated let launchStatus: AccountStatus
+  /// The key the account's computers know this device by, so they take it without a code; nil
+  /// signed out, and on Kettu's own service, which has none.
+  public var pairingKey: Data? { stored?.pairingKey }
 
   private let service: AccountService
   private let store: AccountStore
@@ -154,6 +162,43 @@ public actor KettuAccount {
         let service = service
         Task { try? await service.revoke(refresh) }
       }
+      guard generation == signing else { return status }
+      if error is SignedOut || error is CancellationError { return set(.signedOut) }
+      Logger.account.error("Could not finish signing in: \(error.localizedDescription)")
+      return set(.signedOut(reason: nil, failure: SignInFailure(error)))
+    }
+    return status
+  }
+
+  /// Signs in to a self-hosted service with an email address and a password, and returns how it
+  /// ended. The password stays here: the service gets a key made from it, and the account's own key
+  /// comes back sealed and is opened here.
+  public func signIn(email: String, password: String) async -> AccountStatus {
+    guard case .signedOut = status else { return status }
+    generation += 1
+    let signing = generation
+    set(.signingIn)
+    let service = service
+    var refresh: String?
+    do {
+      guard try await service.takesPasswords() else { throw NotAPasswordService() }
+      guard password.utf16.count <= AccountKey.maxPassword, let name = AccountKey.normalizedEmail(email),
+        let keys = await Task.detached(operation: { AccountKey.passwordKeys(email: name, password: password) }).value
+      else {
+        guard generation == signing else { return status }
+        return set(.signedOut(reason: nil, failure: .password))
+      }
+      guard generation == signing else { return status }
+      let (tokens, sealed) = try await service.signIn(email: name, signInKey: keys.signInKey, client: client)
+      refresh = tokens.refreshToken
+      guard let accountKey = AccountKey.open(sealed, sealingKey: keys.sealingKey, email: name) else {
+        throw AccountKeyUnreadable()
+      }
+      let reading = try await service.me(tokens.accessToken, language: language())
+      guard generation == signing, !Task.isCancelled else { throw SignedOut() }
+      try keep(tokens, reading.account, pairingKey: AccountKey.pairing(accountKey))
+    } catch {
+      if let refresh { Task { try? await service.revoke(refresh) } }
       guard generation == signing else { return status }
       if error is SignedOut || error is CancellationError { return set(.signedOut) }
       Logger.account.error("Could not finish signing in: \(error.localizedDescription)")
@@ -356,8 +401,8 @@ public actor KettuAccount {
     return tokens.accessToken
   }
 
-  private func keep(_ tokens: TokenSet, _ account: SignedInAccount) throws {
-    let kept = AccountStore.Stored(refreshToken: tokens.refreshToken, account: account)
+  private func keep(_ tokens: TokenSet, _ account: SignedInAccount, pairingKey: Data? = nil) throws {
+    let kept = AccountStore.Stored(refreshToken: tokens.refreshToken, account: account, pairingKey: pairingKey)
     try store.write(kept)
     generation += 1
     syncedMetadataGeneration = nil
@@ -408,6 +453,12 @@ public actor KettuAccount {
 public struct AccountNotSignedIn: Error, Hashable, Sendable {
   public init() {}
 }
+
+/// No self-hosted account service that takes a password is at the address.
+struct NotAPasswordService: Error {}
+
+/// The service's copy of the account key does not open with the password it took.
+struct AccountKeyUnreadable: Error {}
 
 /// The user closed the website's sign-in before it handed back.
 public struct SignInCancelled: Error, Hashable, Sendable {

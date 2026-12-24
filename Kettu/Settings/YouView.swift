@@ -34,9 +34,9 @@ struct YouView: View {
   /// Opens a page beside this one in a split layout instead of over it.
   var onOpenRoute: ((AppRoute) -> Void)? = nil
   @Environment(AppModel.self) private var app
-  @Environment(\.webAuthenticationSession) private var webAuthenticationSession
   @AppStorage(AppLock.unlockKey) private var faceID = false
   @State private var failure: SignInFailure?
+  @State private var signingIn = false
   /// What this device keeps that its computers hold too, once measured.
   @State private var stored: Int64?
   @State private var themes = ThemeStore.shared
@@ -78,6 +78,7 @@ struct YouView: View {
     .task { await app.account.refresh() }
     .task { await NotificationsModel.shared.refreshAuthorization() }
     .task { stored = await StoredPart.total(app) }
+    .accountSignIn(isPresented: $signingIn) { if case .signedOut(_, let failed?) = $0 { failure = failed } }
     .alert(
       "Couldn't sign in", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }),
       presenting: failure
@@ -133,7 +134,7 @@ struct YouView: View {
     }
     Section {
       Button(action: signIn) {
-        if app.account.isSigningIn { ProgressView().controlSize(.small) } else { Text("Sign in or create one") }
+        if app.account.isSigningIn { ProgressView().controlSize(.small) } else { Text("Sign in") }
       }
       .buttonStyle(.primary(.large, fill: true))
       .disabled(app.account.isSigningIn)
@@ -217,13 +218,7 @@ struct YouView: View {
     }
   }
 
-  private func signIn() {
-    Task {
-      if case .signedOut(_, let failed?) = await app.account.signIn(using: webAuthenticationSession) {
-        failure = failed
-      }
-    }
-  }
+  private func signIn() { signingIn = true }
 }
 
 /// A picture, a name and a line under it, centered at a page's top (`.meh`).

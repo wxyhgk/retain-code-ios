@@ -312,7 +312,7 @@ struct PhoneReportPage: View {
     }
     Section {
       VStack(spacing: 10) {
-        if app.account.isSignedIn {
+        if app.account.isSignedIn && !app.account.isOnOwnServer {
           Button {
             send(bundle)
           } label: {

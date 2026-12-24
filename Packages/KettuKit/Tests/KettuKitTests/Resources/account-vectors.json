@@ -1,0 +1,24 @@
+{
+  "accountKey": "0909090909090909090909090909090909090909090909090909090909090909",
+  "pairing": "1d939a03dfc7f94fdc87cfc312e34f42e71479aa769569365bfff252a1966d3a",
+  "passwords": [
+    {
+      "email": " Ada@Example.com ",
+      "password": "correct horse battery",
+      "signInKey": "aLsCHdAS9ndzAa5Nfy_MjLDdjyoq1WH4UxFT1TMzv5M",
+      "sealingKey": "ae14599a6e3db68a396bb05f3b84aa4505d81f7c10d11bca22a662fd99598f6d",
+      "sealedKey": "ARXpM-gA271CRLmnWg8Ec0fhm0aCMoET8xOu4G65PhqrLfw4yYyhs2aN2PpCioocwtwP0esqqulzD59G0g"
+    },
+    {
+      "email": "zoé@ｅxample.com",
+      "password": "passé １２３ 密码",
+      "signInKey": "8LHx8nWxpCLV6sc3S1Z8SJiebvszuMhIbF3yr1qGXxw",
+      "sealingKey": "b9a4e7823a8ba567787946c11f088342258142c7d7fb094d07def59a595eed98",
+      "sealedKey": "AYYXHP_BT6OxfiADISRyYMK-TzBlu-MzqaXHFmjnUgltHmdPvrp4Klm8PmB3B4zRuMn_J4nlF7KBXVlf1w"
+    }
+  ],
+  "proofs": {
+    "device": "YK1KCkHMqxQN6D_VEgt3AEVYK9XkPXsxdyMnk9_Z6rE",
+    "host": "J1oi22WV0B_btHT90HUtcVe5zQSevbkJLvcSvhxhQdQ"
+  }
+}
