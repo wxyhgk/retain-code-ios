@@ -287,6 +287,16 @@
         }
       }
     },
+    "%@ couldn't open this file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 无法打开此文件"
+          }
+        }
+      }
+    },
     "%@ is disabled": {
       "localizations": {
         "zh-Hans": {
@@ -16836,6 +16846,16 @@
         }
       }
     },
+    "Couldn't save the file": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存文件"
+          }
+        }
+      }
+    },
     "CPU": {
       "localizations": {
         "zh-Hans": {
@@ -22686,6 +22706,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "没能从 %2$@ 加载%1$@"
+          }
+        }
+      }
+    },
+    "It didn't start.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑器没有启动。"
+          }
+        }
+      }
+    },
+    "It is %@; editors open up to %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件大小为 %1$@，编辑器最大支持 %2$@。"
+          }
+        }
+      }
+    },
+    "It stopped. The file may be too large for this %@.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "编辑器已停止运行，文件对这台 %@ 来说可能过大。"
+          }
+        }
+      }
+    },
+    "Kettu's viewer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kettu 查看器"
+          }
+        }
+      }
+    },
+    "Open in Kettu's viewer": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 Kettu 查看器中打开"
+          }
+        }
+      }
+    },
+    "Open with": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开方式"
           }
         }
       }
@@ -66062,6 +66142,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "总览，以及和同一 Kettu 账号下的电脑配对"
+          }
+        }
+      }
+    },
+    "The page couldn't be kept offline, so it wasn't opened.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法确保页面离线运行，因此没有打开。"
           }
         }
       }

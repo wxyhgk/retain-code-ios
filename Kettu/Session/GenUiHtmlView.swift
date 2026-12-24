@@ -65,7 +65,7 @@ struct GenUiHtmlView: View {
 }
 
 /// Weak proxy preventing `WKUserContentController` from retaining the coordinator.
-private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
+final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
   weak var delegate: (any WKScriptMessageHandler)?
 
   init(_ delegate: any WKScriptMessageHandler) {
@@ -111,7 +111,8 @@ private struct GenUiWebViewRepresentable: UIViewRepresentable {
     let controller = configuration.userContentController
     controller.add(WeakScriptMessageHandler(context.coordinator), name: Self.bridgeName)
     controller.addUserScript(
-      WKUserScript(source: Self.disablePeerConnectionsScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+      WKUserScript(
+        source: PageTheme.disablePeerConnectionsScript, injectionTime: .atDocumentStart, forMainFrameOnly: false)
     )
 
     let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -155,82 +156,9 @@ private struct GenUiWebViewRepresentable: UIViewRepresentable {
 
   // MARK: - Sandbox Security & Document Assembly
 
-  /// Disables WebRTC APIs that bypass CSP/navigation checks.
-  private static let disablePeerConnectionsScript = """
-    ['RTCPeerConnection', 'webkitRTCPeerConnection', 'RTCDataChannel', 'RTCIceCandidate',
-     'RTCSessionDescription', 'RTCRtpSender', 'RTCRtpReceiver', 'RTCRtpTransceiver'].forEach(function (name) {
-      try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch (e) {}
-    });
-    """
-
   private static let strictCSP =
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
     + "img-src data: blob:; font-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'"
-
-  private static func themeCSS(isDark: Bool) -> String {
-    if isDark {
-      return """
-        :root {
-          color-scheme: dark;
-          --bg-app: #141416;
-          --bg-desk: #0e0e10;
-          --bg-surface: #212124;
-          --bg-subtle: #2a2a2d;
-          --bg-raised: #333336;
-          --bg-code-block: #1b1b1f;
-          --text-primary: #e9e9ea;
-          --text-secondary: #ababad;
-          --text-tertiary: #98989b;
-          --border-default: rgba(255, 255, 255, 0.12);
-          --border-subtle: rgba(255, 255, 255, 0.08);
-          --border-strong: rgba(255, 255, 255, 0.18);
-          --focus: #5b9aff;
-          --primary-bg: rgba(91, 154, 255, 0.16);
-          --primary-foreground: #a3c6ff;
-          --attention: #fb8a55;
-          --attention-dot: #fa6e28;
-          --success: #6fbf8f;
-          --success-tint: #1c2b25;
-          --warning: #d9b463;
-          --warning-tint: #2d281c;
-          --danger: #ea8a7d;
-          --danger-tint: #2d2022;
-          --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-          --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-        }
-        """
-    }
-    return """
-      :root {
-        color-scheme: light;
-        --bg-app: #ffffff;
-        --bg-desk: #f6f6f7;
-        --bg-surface: #ffffff;
-        --bg-subtle: #f4f4f5;
-        --bg-raised: #ffffff;
-        --bg-code-block: #f5f5f7;
-        --text-primary: #1f1f1f;
-        --text-secondary: #5c5c5c;
-        --text-tertiary: #6e6e6e;
-        --border-default: rgba(0, 0, 0, 0.10);
-        --border-subtle: rgba(0, 0, 0, 0.06);
-        --border-strong: rgba(0, 0, 0, 0.16);
-        --focus: #0060e2;
-        --primary-bg: rgba(0, 96, 226, 0.09);
-        --primary-foreground: #0a59cc;
-        --attention: #c2410c;
-        --attention-dot: #fa5615;
-        --success: #2e7550;
-        --success-tint: #eaf1ed;
-        --warning: #936600;
-        --warning-tint: #f9f4e6;
-        --danger: #ac3b2d;
-        --danger-tint: #faf3f2;
-        --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
-        --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      """
-  }
 
   private static func encodedJSON(_ value: JSONValue) -> String {
     guard let data = try? JSONEncoder().encode(value),
@@ -396,7 +324,7 @@ private struct GenUiWebViewRepresentable: UIViewRepresentable {
       <meta http-equiv="Content-Security-Policy" content="\(strictCSP)" />
       <meta http-equiv="x-dns-prefetch-control" content="off" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
-      <style id="kettu-genui-theme">\(themeCSS(isDark: isDark))</style>
+      <style id="kettu-genui-theme">\(PageTheme.css(isDark: isDark))</style>
       <style>
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
@@ -469,7 +397,7 @@ private struct GenUiWebViewRepresentable: UIViewRepresentable {
       }
       if themeChanged {
         payload["theme"] = .string(isDark ? "dark" : "light")
-        payload["themeCss"] = .string(GenUiWebViewRepresentable.themeCSS(isDark: isDark))
+        payload["themeCss"] = .string(PageTheme.css(isDark: isDark))
       }
       let encoded = GenUiWebViewRepresentable.encodedJSON(.object(payload))
       webView.evaluateJavaScript(

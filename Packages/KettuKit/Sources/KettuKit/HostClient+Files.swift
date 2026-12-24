@@ -15,6 +15,23 @@ extension HostClient {
     try await call("files.read", ["projectPath": .string(projectPath), "path": .string(path)])
   }
 
+  /// `length` bytes of a file from `offset`, and the file's size, for a plugin's editor: at most
+  /// `FileEditors.chunk` at once, within its first `FileEditors.maxBytes`.
+  public func readFileBytes(_ projectPath: String, path: String, offset: Int, length: Int) async throws
+    -> (bytes: Data, size: Int)
+  {
+    struct Part: Decodable {
+      var data: String
+      var size: Int
+    }
+    let part: Part = try await call(
+      "files.readBytes",
+      [
+        "projectPath": .string(projectPath), "path": .string(path), "offset": .int(offset), "length": .int(length),
+      ])
+    return (Data(base64Encoded: part.data) ?? Data(), part.size)
+  }
+
   /// Lines that hold the query, literally and ignoring case.
   public func searchFiles(_ projectPath: String, query: String) async throws -> FileSearch {
     try await call("files.search", ["projectPath": .string(projectPath), "query": .string(query)])

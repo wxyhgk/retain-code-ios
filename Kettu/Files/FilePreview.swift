@@ -3,6 +3,24 @@ import KettuKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// The edits made in plugins' editors and not saved yet, until the app quits: on iPad another session
+/// can be opened beside a file being edited, which closes the file's page.
+@MainActor
+private enum FileDrafts {
+  struct Key: Hashable {
+    let hostId: String
+    let projectPath: String
+    let path: String
+  }
+
+  struct Draft {
+    let text: String
+    let version: String?
+  }
+
+  static var kept: [Key: Draft] = [:]
+}
+
 /// One file: code colored by its language, Markdown rendered as a reply is with a switch to its
 /// source, other text as it is, with a floating glass capsule for viewing uncommitted changes and
 /// editing UTF-8 text files (up to 1 MB).
@@ -41,6 +59,18 @@ struct FilePreview: View {
   @State private var downloadProgress: Double?
   @State private var downloadError: String?
   @State private var sharingFile: SharedFileItem?
+  /// The plugins' editors that open this file, and the one it shows in, nil for the app's viewer.
+  @State private var editors: [FileEditor] = []
+  @State private var editor: FileEditor?
+  /// What the editor made of the text, until it is saved.
+  @State private var draft: String?
+  /// The version of the file the draft began from, which can be older than the text read since.
+  @State private var draftVersion: String?
+  /// Counts the times an edit was dropped, after which the page starts over.
+  @State private var reopened = 0
+  @State private var saving = false
+  @State private var saveError: String?
+  @State private var conflict = false
   /// The choice between rendered and source holds for every Markdown file.
   @AppStorage("files.markdownSource") private var markdownSource = false
 
@@ -95,22 +125,24 @@ struct FilePreview: View {
     content
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .overlay(alignment: .bottomTrailing) {
-        if hasUncommittedChanges || canEdit {
+        if editor == nil && (hasUncommittedChanges || canEdit) {
           floatingCapsule
             .padding(.trailing, 16)
             .padding(.bottom, 12)
         }
       }
       .panelPage(Text(verbatim: FilePath.name(target.path)), subtitle: folderLine, gradient: false)
+      .navigationBarBackButtonHidden(draft != nil)
       .toolbar {
-        if blocks != nil {
+        editorToolbar
+        if blocks != nil, editor == nil {
           ToolbarItem(placement: .topBarTrailing) { viewPicker }
           KettuToolbarSpacer(placement: .topBarTrailing)
         }
         if let downloadedFile {
           ToolbarItem(placement: .topBarTrailing) {
             ShareLink(item: downloadedFile, preview: SharePreview(FilePath.name(target.path))) {
-              Label("Share", image: .share)
+              Label("Share", image: .share).foregroundStyle(Palette.ink)
             }
           }
         } else if let text {
@@ -120,7 +152,7 @@ struct FilePreview: View {
               item: TextFileExport(name: FilePath.name(target.path), text: text),
               preview: SharePreview(FilePath.name(target.path))
             ) {
-              Label("Share", image: .share)
+              Label("Share", image: .share).foregroundStyle(Palette.ink)
             }
           }
         } else if case .downloadable = state {
@@ -131,7 +163,7 @@ struct FilePreview: View {
               if downloading {
                 ProgressView()
               } else {
-                Label("Download", image: .download)
+                Label("Download", image: .download).foregroundStyle(Palette.ink)
               }
             }
             .disabled(downloading)
@@ -213,7 +245,141 @@ struct FilePreview: View {
     .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
   }
 
-  @ViewBuilder private var content: some View {
+  private var content: some View {
+    shownContent
+      .failureAlert($saveError, title: "Couldn't save the file")
+      .alert("\(FilePath.name(target.path)) changed", isPresented: $conflict) {
+        Button("Reload", role: .destructive) {
+          keep(nil)
+          Task { await load() }
+        }
+        Button("Keep mine") { Task { await saveDraft(force: true) } }
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text(
+          "This file changed on \(host.displayName) after you started editing. Reload shows the latest version and drops your edits. Keep mine saves yours over it."
+        )
+      }
+  }
+
+  @ViewBuilder private var shownContent: some View {
+    if let editor {
+      PluginEditorPage(
+        host: host, projectPath: projectPath, path: target.path, editor: editor, text: draft ?? text,
+        readOnly: !editable || isOffline || fileSize > FileWriteLimits.limit(for: target.path),
+        onChange: { keep($0 == text ? nil : $0) }, leave: { pick(nil) }
+      )
+      .id("\(editor.id) \(reopened)")
+    } else {
+      viewer
+    }
+  }
+
+  /// Saving or dropping what an editor changed, or else the choice of editor.
+  @ToolbarContentBuilder private var editorToolbar: some ToolbarContent {
+    if draft != nil {
+      ToolbarItem(placement: .cancellationAction) {
+        Button("Discard", role: .destructive) {
+          keep(nil)
+          reopened += 1
+        }
+        .disabled(saving)
+      }
+      ToolbarItem(placement: .confirmationAction) {
+        Button("Save") { Task { await saveDraft(force: false) } }
+          .keyboardShortcut("s")
+          .disabled(saving || isOffline)
+      }
+    } else if !editors.isEmpty {
+      ToolbarItem(placement: .topBarTrailing) { editorMenu }
+    }
+  }
+
+  /// Which editor the file opens in from now on, as every file of its type does.
+  private var editorMenu: some View {
+    Menu {
+      Picker("Open with", selection: Binding(get: { editor?.id }, set: { id in pick(editors.first { $0.id == id }) })) {
+        ForEach(editors) { editor in
+          Text(verbatim: "\(editor.decl.shownTitle(locale: WorkflowLocale.code)) · \(editor.pluginTitle)")
+            .tag(String?.some(editor.id))
+        }
+        Text("Kettu's viewer").tag(String?.none)
+      }
+    } label: {
+      Label("Open with", image: .fileView).foregroundStyle(Palette.ink)
+    }
+  }
+
+  private func pick(_ editor: FileEditor?) {
+    self.editor = editor
+    FileEditorChoice.set(editor?.id ?? FileEditors.none, for: target.path)
+  }
+
+  /// Finds the editors of the computer's plugins for the file, and shows it in the one it opens with.
+  private func findEditors() async {
+    let plugins = HostPlugins.of(host)
+    if !plugins.loaded, plugins.supported { await plugins.load() }
+    let all = FileEditors.all(plugins.installed, locale: WorkflowLocale.code)
+    var head = text
+    if head == nil, FileEditors.needsHead(all, path: target.path) {
+      let start = try? await host.client.readFileBytes(
+        projectPath, path: target.path, offset: 0, length: FileEditors.head)
+      head = start.map { String(decoding: $0.bytes, as: UTF8.self) }
+    }
+    // An editor of text has nothing to show for a file that is none.
+    editors = FileEditors.matching(all, path: target.path, head: head)
+      .filter { $0.decl.content == .bytes || text != nil }
+    // Opened at a line or to edit it, the file's own text is what was asked for.
+    guard target.line == nil, !target.editOnOpen else { return editor = nil }
+    editor = FileEditors.chosen(editors, choice: FileEditorChoice.of(target.path))
+  }
+
+  private var draftKey: FileDrafts.Key {
+    FileDrafts.Key(hostId: host.id, projectPath: projectPath, path: target.path)
+  }
+
+  /// Holds an unsaved edit, also for when the page goes away before it is saved.
+  private func keep(_ draft: String?) {
+    if self.draft == nil { draftVersion = version }
+    self.draft = draft
+    FileDrafts.kept[draftKey] = draft.map { FileDrafts.Draft(text: $0, version: draftVersion) }
+  }
+
+  /// Brings back the edit the page was left with. Its version is the one it began from, so saving it
+  /// over a file that changed since still asks.
+  private func restoreDraft() {
+    guard editor?.decl.content == .text, let kept = FileDrafts.kept[draftKey] else { return }
+    guard kept.text != text else { return keep(nil) }
+    draft = kept.text
+    draftVersion = kept.version
+  }
+
+  private func saveDraft(force: Bool) async {
+    guard let draft, !saving else { return }
+    guard draft.utf8.count <= FileWriteLimits.limit(for: target.path) else {
+      saveError = String(localized: "This file is larger than 1 MB and can't be saved from here.")
+      return
+    }
+    saving = true
+    defer { saving = false }
+    do {
+      let written = try await host.client.writeFile(
+        projectPath, path: target.path, text: draft, version: force ? nil : draftVersion)
+      text = draft
+      version = written.version
+      draftVersion = written.version
+      fileSize = written.size
+      // An edit made while it was saved stays unsaved.
+      keep(self.draft == draft ? nil : self.draft)
+      await rerender(text: draft, size: written.size)
+    } catch let error as HostRequestError where error.isFileConflict && !force {
+      conflict = true
+    } catch {
+      saveError = host.words(for: error) ?? error.localizedDescription
+    }
+  }
+
+  @ViewBuilder private var viewer: some View {
     switch state {
     case .loading:
       ProgressView()
@@ -370,12 +536,15 @@ struct FilePreview: View {
         self.version = version
         self.editable = editable
         self.fileSize = size
+        await findEditors()
+        restoreDraft()
         await rerender(text: text, size: size)
         if target.editOnOpen, !openedInitialEdit, editable, !isOffline, size <= FileWriteLimits.limit(for: path) {
           openedInitialEdit = true
           editing = true
         }
       case .media(_, let media):
+        await findEditors()
         switch media.kind {
         case .document:
           // PDF / Office / iWork documents download to a temp file and preview natively via QuickLook (ios#102).
@@ -414,6 +583,7 @@ struct FilePreview: View {
             size: media.size, openViewer: false)
         }
       case .binary(_, let size):
+        await findEditors()
         if FilePath.isDocument(path),
           let url = await fetchRawToTemp()
         {
@@ -427,6 +597,7 @@ struct FilePreview: View {
             size: size, openViewer: false)
         }
       case .tooLarge(_, let size, let limit):
+        await findEditors()
         state = .downloadable(
           icon: .file,
           title: Text("Too large for text preview"),
@@ -557,7 +728,7 @@ struct FilePreview: View {
     let watch = GitWatch(client: host.client, projectPath: projectPath, watcher: "file-preview")
     defer { Task { try? await watch.stop() } }
     for await update in host.updates() {
-      guard !editing, case .code = state else { continue }
+      guard !editing, draft == nil, case .code = state else { continue }
       guard (try? await watch.status(after: update)) != nil else { continue }
       MediaLoading.invalidateProject(hostId: host.id, projectPath: projectPath)
       mediaGeneration &+= 1

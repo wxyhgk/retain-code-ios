@@ -30,6 +30,14 @@ extension HostClient {
     try await plugin("plugins.list", .null, as: PluginList.self).plugins
   }
 
+  /// The page of an editor a plugin on the host gives files, as the plugin wrote it.
+  public func fileEditorPage(_ editor: FileEditor) async throws -> String {
+    struct Page: Decodable { var html: String }
+    return try await plugin(
+      "plugins.editorPage", ["pluginId": .string(editor.pluginId), "editorId": .string(editor.decl.id)], as: Page.self
+    ).html
+  }
+
   /// Reads a package from its source and says what it holds and would run. Nothing is installed and
   /// nothing of it runs; the answer's token names the package for `installPlugin`.
   public func inspectPlugin(_ source: PluginSource) async throws -> PluginPlan {

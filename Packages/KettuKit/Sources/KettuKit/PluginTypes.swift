@@ -533,6 +533,8 @@ public struct PluginContents: Hashable, Sendable, Codable {
   public var channels: [PluginChannelDecl]
   /// 双向 Bot 渠道声明；旧宿主省略时为空。
   public var botChannels: [PluginBotChannelDecl]
+  /// The editors it gives files; empty on hosts that omit them.
+  public var editors: [FileEditorDecl]
   /// Pluggable memory storage backend declaration; nil when undeclared or on older hosts.
   public var memoryBackend: PluginMemoryBackendDecl?
   /// 能力场景分类；旧宿主省略时为 nil。
@@ -556,7 +558,7 @@ public struct PluginContents: Hashable, Sendable, Codable {
   private enum CodingKeys: String, CodingKey {
     case name, title, description, version, author, homepage, repository, license, titles, descriptions, kettu, icon
     case skills, servers, commands, roles, workflows, themes, templates, script, permissions, events, settings, tools
-    case views, actions, mentions, links, channels, botChannels, memoryBackend, category
+    case views, actions, mentions, links, channels, botChannels, editors, memoryBackend, category
     case marketTags = "tags"
     case locales, runtimeTier, hooks, warnings
   }
@@ -570,7 +572,7 @@ public struct PluginContents: Hashable, Sendable, Codable {
     permissions: [String] = [], events: [String] = [], settings: [PluginSetting] = [], tools: [PluginTool] = [],
     views: [PluginViewDecl] = [], actions: [PluginActionDecl] = [], mentions: [PluginMentionDecl] = [],
     links: [PluginLinkDecl] = [], channels: [PluginChannelDecl] = [], botChannels: [PluginBotChannelDecl] = [],
-    memoryBackend: PluginMemoryBackendDecl? = nil,
+    editors: [FileEditorDecl] = [], memoryBackend: PluginMemoryBackendDecl? = nil,
     category: String? = nil, marketTags: [String]? = nil, locales: MarketLocales? = nil, runtimeTier: String? = nil,
     hooks: Bool = false, warnings: [String] = []
   ) {
@@ -604,6 +606,7 @@ public struct PluginContents: Hashable, Sendable, Codable {
     self.links = links
     self.channels = channels
     self.botChannels = botChannels
+    self.editors = editors
     self.memoryBackend = memoryBackend
     self.category = category
     self.marketTags = marketTags
@@ -645,6 +648,7 @@ public struct PluginContents: Hashable, Sendable, Codable {
     links = try c.decodeIfPresent([PluginLinkDecl].self, forKey: .links) ?? []
     channels = try c.decodeIfPresent([PluginChannelDecl].self, forKey: .channels) ?? []
     botChannels = try c.decodeIfPresent([PluginBotChannelDecl].self, forKey: .botChannels) ?? []
+    editors = (try? c.decodeIfPresent([FileEditorDecl.Lossy].self, forKey: .editors))?.compactMap(\.value) ?? []
     memoryBackend = try c.decodeIfPresent(PluginMemoryBackendDecl.self, forKey: .memoryBackend)
     category = try c.decodeIfPresent(String.self, forKey: .category)
     marketTags = try c.decodeIfPresent([String].self, forKey: .marketTags)
