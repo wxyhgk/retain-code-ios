@@ -86,6 +86,33 @@ private struct EditorWebView: UIViewRepresentable {
   func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
+/// Keeps a drag that begins on its view from going back a page. Since iOS 26 a swipe anywhere on a
+/// page goes back, which took the drag that turns a molecule or selects text in an editor. The
+/// swipe from the screen's edge still goes back.
+private final class OwnDrags: UIPanGestureRecognizer {
+  init() {
+    super.init(target: nil, action: nil)
+    cancelsTouchesInView = false
+    delaysTouchesEnded = false
+  }
+
+  override func shouldBeRequiredToFail(by other: UIGestureRecognizer) -> Bool {
+    guard #available(iOS 26.0, *) else { return false }
+    var responder: UIResponder? = view
+    while let current = responder {
+      if let pages = current as? UINavigationController, pages.interactiveContentPopGestureRecognizer === other {
+        return true
+      }
+      responder = current.next
+    }
+    return false
+  }
+
+  // It only stands in the way of going back; the page gets every touch as before.
+  override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+  override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+}
+
 /// One editor's web view. It keeps no data, loads nothing from any network, opens no window and never
 /// leaves its first page; the page reaches the app through one message handler, which takes `ready` and
 /// `change` alone.
@@ -208,6 +235,7 @@ private final class EditorWebPage: NSObject {
     view.allowsLinkPreview = false
     view.allowsBackForwardNavigationGestures = false
     view.isInspectable = false
+    view.addGestureRecognizer(OwnDrags())
     return view
   }
 }
