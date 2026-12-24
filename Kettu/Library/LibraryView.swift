@@ -12,6 +12,7 @@ struct LibraryScope: Hashable {
 struct LibraryView: View {
   @Environment(AppModel.self) private var app
   @Environment(\.scenePhase) private var phase
+  @Environment(\.splitSidebarVisible) private var besidePage
   @State private var scope = LibraryScope()
   @State private var artifacts = ArtifactsModel()
   @State private var open: MarketOpen?
@@ -55,9 +56,9 @@ struct LibraryView: View {
     .deskGround()
     .tabTopBar(ground: Palette.desk)
     .modifier(MarketSheets(models: connected.map(MarketplaceModel.of), open: $open))
-    // Read while the tab is in front only, so it takes nothing while a page covers it.
+    // Read while the tab shows only, so it takes nothing while a page covers it.
     .task(id: reads(connected)) {
-      guard phase == .active, app.tabRootInFront else { return }
+      guard shows else { return }
       artifacts.seedFromCache(for: connected)
       await artifacts.readCopiesAsync(hosts.filter { !$0.state.isConnected })
       await withTaskGroup(of: Void.self) { group in
@@ -68,8 +69,11 @@ struct LibraryView: View {
     .sensoryFeedback(.selection, trigger: scope)
   }
 
+  /// On iPad the tab stays in view beside an open page, which covers it only on iPhone.
+  private var shows: Bool { phase == .active && (app.tabRootInFront || besidePage) }
+
   private func reads(_ connected: [HostModel]) -> String {
-    "\(phase == .active && app.tabRootInFront)|\(connected.map(\.id).joined(separator: ","))"
+    "\(shows)|\(connected.map(\.id).joined(separator: ","))"
   }
 
   // MARK: The filter
