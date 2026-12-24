@@ -20,8 +20,7 @@ struct MemoryEntryPage: View {
   @State private var failure: String?
   @State private var openSession: SessionRef?
   @Environment(AppModel.self) private var app: AppModel?
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
+  @State private var actions = PageActions()
 
   init(
     host: HostModel,
@@ -71,7 +70,7 @@ struct MemoryEntryPage: View {
           id = saved.id
           editing = false
         } cancel: {
-          if id == nil || startedEditing { dismiss() } else { editing = false }
+          if id == nil || startedEditing { actions.dismiss() } else { editing = false }
         }
       } else if let entry {
         document(entry)
@@ -87,6 +86,7 @@ struct MemoryEntryPage: View {
       SessionScreen(model: host.session(ref.sessionId))
     }
     .failureAlert($failure)
+    .keepsActions(in: actions)
   }
 
   private func loadEntry() async {
@@ -189,7 +189,7 @@ struct MemoryEntryPage: View {
       .row(String(localized: "Copy Markdown"), icon: .copy) { copyMarkdown(entry) }
     ]
     if let url = entry.validExternalURL {
-      items.append(.row(String(localized: "Open externally"), icon: .external) { openURL(url) })
+      items.append(.row(String(localized: "Open externally"), icon: .external) { actions.openURL(url) })
     }
     // Moving is the user's own consent, which a memory for every session needs.
     if let project = scope.project, movable {
@@ -246,7 +246,7 @@ struct MemoryEntryPage: View {
         let title = botChatTitle(chat)
         Button {
           if sessionId == fromSession {
-            dismiss()
+            actions.dismiss()
           } else if let app {
             app.open(.botChat(BotChatRoute(hostId: host.id, botId: botId, chatId: chat.id)))
           } else {
@@ -267,7 +267,7 @@ struct MemoryEntryPage: View {
         let title = summary.title ?? String(localized: "New session")
         Button {
           if sessionId == fromSession {
-            dismiss()
+            actions.dismiss()
           } else {
             openSession = SessionRef(hostId: host.id, sessionId: sessionId)
           }
@@ -378,7 +378,7 @@ struct MemoryEntryPage: View {
     Task {
       do {
         try await memory.remove(scope, id: entry.id)
-        dismiss()
+        actions.dismiss()
       } catch {
         failure = MemoryText.failure(error)
       }

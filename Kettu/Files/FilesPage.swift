@@ -43,7 +43,7 @@ struct FilesPage: View {
   @State private var deletingPermanentlyPath: String?
   @State private var fileActionError: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.dismiss) private var dismiss
+  @State private var actions = PageActions()
   @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 34
   @ScaledMetric(relativeTo: .body) private var indent: CGFloat = 18
 
@@ -85,6 +85,7 @@ struct FilesPage: View {
       }
     }
     .panelPage(Text("Files"), subtitle: host.projectName(model.projectPath))
+    .keepsActions(in: actions)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) { moreMenu }
     }
@@ -641,7 +642,7 @@ struct FilesPage: View {
     let draft = session.draft
     let space = draft.isEmpty || draft.last?.isWhitespace == true ? "" : " "
     session.draft = draft + space + "@" + path + " "
-    dismiss()
+    actions.dismiss()
   }
 
   /// A file in the filter's list: its name, the filter's characters marked, then its folder.

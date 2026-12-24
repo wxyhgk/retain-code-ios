@@ -45,7 +45,7 @@ struct McpServerPage: View {
   @State private var removing = false
   @State private var openSession: SessionRef?
   @State private var openTerminalPage = false
-  @Environment(\.dismiss) private var dismiss
+  @State private var actions = PageActions()
   @Environment(AppModel.self) private var app
 
   private var host: HostModel { model.host }
@@ -89,6 +89,7 @@ struct McpServerPage: View {
       }
     }
     .task(id: host.id) { await library.follow() }
+    .keepsActions(in: actions)
   }
 
   private func loadLastCall() async {
@@ -156,7 +157,7 @@ struct McpServerPage: View {
       Button("Uninstall", role: .destructive) {
         Task {
           await model.uninstallServer(server)
-          dismiss()
+          actions.dismiss()
         }
       }
     } message: {

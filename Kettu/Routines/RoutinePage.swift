@@ -13,7 +13,7 @@ struct RoutinePage: View {
   let host: HostModel
   let routineId: String
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
+  @State private var actions = PageActions()
   /// The run picked on the strip; the latest when nil.
   @State private var picked: String?
   @State private var setup: RoutineSetup?
@@ -93,13 +93,14 @@ struct RoutinePage: View {
     }
     .onChange(of: routine?.unseen) { markSeen() }
     .onChange(of: routine?.activeRun?.id) { picked = nil }
-    .deleteRoutineAlert($deleting, store: store) { dismiss() }
+    .deleteRoutineAlert($deleting, store: store) { actions.dismiss() }
     .routineFailure(store)
     .textAlert(
       "Rename the routine", isPresented: $renaming, text: routine?.name ?? "", placeholder: "Name", confirm: "Rename"
     ) {
       save(.name($0))
     }
+    .keepsActions(in: actions)
   }
 
   @ViewBuilder private func subtitle(_ routine: Routine?) -> some View {

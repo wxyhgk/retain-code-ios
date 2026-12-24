@@ -34,8 +34,7 @@ struct ChangesPage: View {
   @State private var switchingBranch = false
   @State private var allCommits = false
   @State private var copied = false
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
+  @State private var actions = PageActions()
 
   init(session: SessionModel, projectPath: String) {
     self.session = session
@@ -79,6 +78,7 @@ struct ChangesPage: View {
           .padding(.bottom, 6)
       }
     }
+    .keepsActions(in: actions)
     .navigationDestination(item: $route) { route in
       switch route {
       case .file(let path): DiffPage(changes: model.uncommitted, path: path)
@@ -195,7 +195,7 @@ struct ChangesPage: View {
     if let pr = model.pullRequest {
       SectionTitle(text: Text("Pull request"), count: nil) {
         Button {
-          if let url = URL(string: pr.url) { openURL(url) }
+          if let url = URL(string: pr.url) { actions.openURL(url) }
         } label: {
           HStack(spacing: 4) {
             Text("Open on GitHub")
@@ -309,8 +309,9 @@ struct ChangesPage: View {
       repoName = status.repo.map { SessionLocationInfo.lastPathComponent($0.root) } ?? ""
       publishingRepo = true
     case .createPr: creatingPullRequest = true
-    case .openCompare: if let url = status.compareURL { openURL(url) }
-    case .openPr, .mergeOnGitHub: if let url = model.pullRequest.flatMap({ URL(string: $0.url) }) { openURL(url) }
+    case .openCompare: if let url = status.compareURL { actions.openURL(url) }
+    case .openPr, .mergeOnGitHub:
+      if let url = model.pullRequest.flatMap({ URL(string: $0.url) }) { actions.openURL(url) }
     case .switchDefault:
       if let branch = status.defaultBranch { Task { await model.switchBranch(branch, create: false) } }
     }
@@ -324,7 +325,7 @@ struct ChangesPage: View {
     let draft = session.draft
     let space = draft.isEmpty || draft.last?.isWhitespace == true ? "" : " "
     session.draft = draft + space + text
-    dismiss()
+    actions.dismiss()
   }
 
   private func publishRepository(isPublic: Bool) {

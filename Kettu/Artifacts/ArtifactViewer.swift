@@ -390,8 +390,7 @@ enum ViewerSheet: String, Identifiable {
 /// history, then comments and More; under the bar the published pill opens the share sheet.
 struct ArtifactViewer: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
-  @Environment(\.openURL) private var openURL
+  @State private var actions = PageActions()
   @State private var model: ArtifactViewerModel
   @State private var controls = CanvasControls()
   @State private var sheet: ViewerSheet?
@@ -607,6 +606,7 @@ struct ArtifactViewer: View {
     } message: {
       Text(model.actionError ?? "")
     }
+    .keepsActions(in: actions)
   }
 
   private var slides: Bool {
@@ -1048,7 +1048,7 @@ struct ArtifactViewer: View {
   /// A private page opens through a one-time address the host asks for, so Safari needs no sign-in.
   private func openInSafari(_ page: PublishedArtifact) async {
     let url = (try? await host.client.openSharedLink(model.id)) ?? URL(string: page.url)
-    if let url { openURL(url) }
+    if let url { actions.openURL(url) }
   }
 
   /// Moves it to Recently deleted and leaves; a toast offers Undo.
@@ -1057,7 +1057,7 @@ struct ArtifactViewer: View {
     let id = model.id
     Task {
       guard await model.delete() else { return }
-      dismiss()
+      actions.dismiss()
       app.toast = Toast(message: String(localized: "Moved \u{201C}\(summary.title)\u{201D} to Recently deleted")) {
         Task { try? await host.client.undeleteArtifact(id) }
       }
@@ -1086,7 +1086,7 @@ struct ArtifactViewer: View {
             .foregroundStyle(Palette.ink2)
             .lineLimit(2)
           Button("Open in browser") {
-            openURL(blocked)
+            actions.openURL(blocked)
             model.blocked = nil
           }
           .font(.footnote.weight(.medium))

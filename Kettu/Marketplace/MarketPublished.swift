@@ -987,7 +987,7 @@ struct MineListingPage: View {
   let model: MarketplaceModel
   let listingId: String
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
+  @State private var actions = PageActions()
   @State private var sheet: MarketSheet?
   @State private var unlisting = false
   @State private var deleting = false
@@ -1014,6 +1014,7 @@ struct MineListingPage: View {
       CommunityItemPage(model: model, listingId: listingId, name: "", preview: true)
     }
     .environment(\.openURL, SessionLinks.action(app, hostId: host.id))
+    .keepsActions(in: actions)
   }
 
   private func page(_ listing: MineListing, published: MarketPublished) -> some View {
@@ -1124,7 +1125,7 @@ struct MineListingPage: View {
         Task {
           do {
             try await model.deleteListing(listing)
-            dismiss()
+            actions.dismiss()
           } catch {
             model.show(error.localizedDescription, ok: false)
           }

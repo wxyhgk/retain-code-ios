@@ -419,7 +419,7 @@ struct BotMemoryEntryView: View {
   let entryId: String
 
   @Environment(AppModel.self) private var app: AppModel?
-  @Environment(\.dismiss) private var dismiss
+  @State private var actions = PageActions()
 
   @State private var editing = false
   @State private var moving = false
@@ -585,6 +585,7 @@ struct BotMemoryEntryView: View {
       await loadEntry()
     }
     .failureAlert($failure)
+    .keepsActions(in: actions)
   }
 
   private func loadEntry() async {
@@ -644,7 +645,7 @@ struct BotMemoryEntryView: View {
           action: String(localized: "OK"),
           seconds: 2.5
         ) {}
-        dismiss()
+        actions.dismiss()
       } catch {
         failure = MemoryText.failure(error)
       }
@@ -655,7 +656,7 @@ struct BotMemoryEntryView: View {
     Task {
       do {
         try await memory.remove(scope, id: entry.id)
-        dismiss()
+        actions.dismiss()
       } catch {
         failure = MemoryText.failure(error)
       }

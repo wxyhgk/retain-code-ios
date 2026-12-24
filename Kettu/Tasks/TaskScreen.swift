@@ -20,7 +20,7 @@ struct TaskActions {
 struct TaskScreen: View {
   @State private var model: TaskPageModel
   @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
+  @State private var pageActions = PageActions()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @State private var chart = true
   /// The dock is open over the Flowchart, rather than folded into its pill.
@@ -139,7 +139,7 @@ struct TaskScreen: View {
       Task { await model.update(unread: false) }
     }
     .onChange(of: model.removed) { _, removed in
-      if removed && model.view != nil { dismiss() }
+      if removed && model.view != nil { pageActions.dismiss() }
     }
     .textAlert(
       "Rename task", isPresented: $renaming, text: model.summary?.title ?? "", placeholder: "Title", confirm: "Rename"
@@ -159,7 +159,7 @@ struct TaskScreen: View {
     }
     .alert(Text("Delete \u{201C}\(model.summary?.title ?? "")\u{201D}?"), isPresented: $deleting) {
       Button("Delete", role: .destructive) {
-        Task { if await model.delete() { dismiss() } }
+        Task { if await model.delete() { pageActions.dismiss() } }
       }
       Button("Cancel", role: .cancel) {}
     } message: {
@@ -177,6 +177,7 @@ struct TaskScreen: View {
     } message: {
       Text(model.actionError ?? "")
     }
+    .keepsActions(in: pageActions)
   }
 
   private var actions: TaskActions {
@@ -373,7 +374,7 @@ struct TaskScreen: View {
       app.toast = Toast(message: String(localized: "Archived \u{201C}\(summary.title)\u{201D}")) {
         Task { await model.update(archived: false) }
       }
-      dismiss()
+      pageActions.dismiss()
     }
   }
 
