@@ -564,15 +564,18 @@ private func content(_ fields: [String: JSONValue]) -> PushContent? {
   }
 
   @Test func resolvesSharedAccessGroupFromAppAndExtensionGroupsOnly() {
-    #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.sh.kettu.ios") == "ABCDE12345.sh.kettu.ios")
     #expect(
-      KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.sh.kettu.ios.widgets") == "ABCDE12345.sh.kettu.ios")
+      KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.com.wxyhgk.retaincode")
+        == "ABCDE12345.com.wxyhgk.retaincode")
     #expect(
-      KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.sh.kettu.ios.notifications")
-        == "ABCDE12345.sh.kettu.ios")
-    #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "$(AppIdentifierPrefix)sh.kettu.ios") == nil)
+      KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.com.wxyhgk.retaincode.widgets")
+        == "ABCDE12345.com.wxyhgk.retaincode")
+    #expect(
+      KeychainStore.accessGroup(fromDiscoveredGroup: "ABCDE12345.com.wxyhgk.retaincode.notifications")
+        == "ABCDE12345.com.wxyhgk.retaincode")
+    #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "$(AppIdentifierPrefix)com.wxyhgk.retaincode") == nil)
     #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "com.apple.token") == nil)
-    #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "sh.kettu.ios") == nil)
+    #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "com.wxyhgk.retaincode") == nil)
     #expect(KeychainStore.accessGroup(fromDiscoveredGroup: "") == nil)
     #expect(KeychainStore.accessGroup(fromDiscoveredGroup: nil) == nil)
   }

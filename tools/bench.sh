@@ -29,9 +29,9 @@ xcodebuild -project Kettu.xcodeproj -scheme Kettu -configuration Debug -destinat
   -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO build -quiet
 xcrun simctl install "$device" build/dd/Build/Products/Debug-iphonesimulator/Kettu.app
 
-results="$(xcrun simctl get_app_container "$device" sh.kettu.ios data)/Documents/bench/latest.json"
+results="$(xcrun simctl get_app_container "$device" com.wxyhgk.retaincode data)/Documents/bench/latest.json"
 rm -f "$results"
-xcrun simctl launch --terminate-running-process "$device" sh.kettu.ios \
+xcrun simctl launch --terminate-running-process "$device" com.wxyhgk.retaincode \
   -KettuBench "$which" -localNetworkNoteShown YES >/dev/null
 
 # The scroll takes about a minute, the streamed turn about 20 s, the memory bench about 2 min, the
@@ -41,7 +41,7 @@ for _ in $(seq 1 600); do
   [ -f "$results" ] && break
   sleep 1
 done
-xcrun simctl terminate "$device" sh.kettu.ios >/dev/null 2>&1 || true
+xcrun simctl terminate "$device" com.wxyhgk.retaincode >/dev/null 2>&1 || true
 if [ ! -f "$results" ]; then
   echo "The bench wrote no results in 10 minutes." >&2
   exit 1

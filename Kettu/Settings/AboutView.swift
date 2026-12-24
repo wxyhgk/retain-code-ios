@@ -1,14 +1,17 @@
 import KettuKit
 import SwiftUI
 
-/// About: the fox, Kettu for iPhone with its version and build, the website, the source on GitHub
-/// with Star, privacy, acknowledgements, and a copyable non-sensitive diagnostics block.
+/// About: the mark, RetainCode for iPhone with its version and build, its source, the Kettu it is made
+/// from with its website and Star, privacy, acknowledgements, and a copyable non-sensitive
+/// diagnostics block.
 struct AboutView: View {
   @Environment(AppModel.self) private var app
   @AppStorage("appearance") private var appearance = Appearance.system
   @State private var copiedDiagnostics = false
 
-  static let sourceURL = URL(string: "https://github.com/KettuAI/Kettu")!
+  static let kettuURL = URL(string: "https://github.com/KettuAI/Kettu")!
+  /// This app's own source, which its license has it offer.
+  static let sourceURL = URL(string: "https://github.com/wxyhgk/retain-code-ios")!
 
   static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "" }
   static var build: String { Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "" }
@@ -20,9 +23,17 @@ struct AboutView: View {
     Form {
       Section {
         YouHead(
-          name: Text("Kettu for \(UIDevice.current.model)"), line: Text("Version \(Self.versionAndBuild)")
+          name: Text("RetainCode for \(UIDevice.current.model)"), line: Text("Version \(Self.versionAndBuild)")
         ) { FoxMark(size: 96) }
         .formBareRow()
+      }
+
+      Section {
+        Link(destination: Self.sourceURL) {
+          SetRow(Text("Source code"), note: Text(verbatim: "wxyhgk/retain-code-ios"), lead: .icon(.github)) { out(nil) }
+        }
+      } footer: {
+        FormFootnoteMark { Text("A modified version of Kettu for iOS, under the AGPL-3.0.") }
       }
 
       Section {
@@ -34,7 +45,7 @@ struct AboutView: View {
         ) {
           HStack(spacing: 10) {
             StarButton(small: true)
-            Link(destination: Self.sourceURL) {
+            Link(destination: Self.kettuURL) {
               Image(icon: .external).font(Typography.icon(15)).foregroundStyle(Palette.faint)
                 .frame(width: 44, height: 44).contentShape(Rectangle())
             }
@@ -89,7 +100,7 @@ struct AboutView: View {
         }
       }
     }
-    .formPage(Text("About Kettu"))
+    .formPage(Text("About RetainCode"))
     .task(id: app.hosts.filter(\.state.isConnected).map(\.id)) { await app.star.refresh(app) }
   }
 
@@ -110,7 +121,7 @@ struct AboutView: View {
       } ?? appearance.name
     let themeLine = "\(ThemeStore.shared.activeThemeName), \(modeLabel)"
     let lines = [
-      "App         Kettu \(Self.versionAndBuild)",
+      "App         RetainCode \(Self.versionAndBuild)",
       "System      \(UIDevice.current.canonicalPlatform)",
       "Device      \(UIDevice.current.model)",
       "Appearance  \(themeLine)",

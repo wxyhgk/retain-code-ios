@@ -17,7 +17,7 @@ import { basename, join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 
-const BUNDLE_ID = 'sh.kettu.ios'
+const BUNDLE_ID = 'com.wxyhgk.retaincode'
 const API = 'https://api.appstoreconnect.apple.com'
 const POLL_MS = 30_000
 const WAIT_MS = 60 * 60_000

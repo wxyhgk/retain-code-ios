@@ -26,7 +26,7 @@ struct ProblemReportCard: View {
     }
     .fileExporter(
       isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), document: saving,
-      contentType: .zip, defaultFilename: "kettu-report"
+      contentType: .zip, defaultFilename: "retaincode-report"
     ) { result in
       if case .success = result { answer("send", .saved) }
     }

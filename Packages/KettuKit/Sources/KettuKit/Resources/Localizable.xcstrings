@@ -23,10 +23,16 @@
     },
     "Plugins need a newer Kettu on this computer. Update Kettu there, then try again.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plugins need a newer RetainCode on this computer. Update RetainCode there, then try again."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "这台电脑上的 Kettu 需要更新才能用插件。更新之后再试。"
+            "value": "这台电脑上的 RetainCode 需要更新才能用插件。更新之后再试。"
           }
         }
       }

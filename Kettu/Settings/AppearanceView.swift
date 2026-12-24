@@ -141,7 +141,7 @@ struct AppearanceView: View {
       themes.select(id: theme?.id ?? KettuThemeConstants.builtinId, host: targetHost)
     } label: {
       ThemeStripCard(
-        name: theme.map { Text(verbatim: $0.theme.name) } ?? Text(verbatim: "Kettu"),
+        name: theme.map { Text(verbatim: $0.theme.name) } ?? Text(verbatim: "RetainCode"),
         colors: .from(
           installed: theme, optionValues: theme.map { themes.optionValues(for: $0.id) }, dark: dark),
         accent: theme == nil ? Palette.control : nil, on: on)

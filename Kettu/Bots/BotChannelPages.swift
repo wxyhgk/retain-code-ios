@@ -31,7 +31,7 @@ struct BotChannelsPage: View {
           Text("Always on").fixedSize()
         } label: {
           TwoLineLabel(
-            title: Text(verbatim: "Kettu"), note: Text("Its chats on your computers and phone"), icon: .phone)
+            title: Text(verbatim: "RetainCode"), note: Text("Its chats on your computers and phone"), icon: .phone)
         }
       } header: {
         Text("You")

@@ -321,7 +321,7 @@ struct LiveCard: View {
     let facts = shown.shown.facts
     let words = BackgroundWords.replied(tasks: facts.backgroundTasks)
     if shown.isHidden {
-      LiveWho(title: Text(verbatim: "Kettu"), line: Text(verbatim: words), lines: 2) {
+      LiveWho(title: Text(verbatim: "RetainCode"), line: Text(verbatim: words), lines: 2) {
         FoxMark(size: 38)
       } end: {
         BackgroundDots()
@@ -470,7 +470,7 @@ private struct LiveHead<End: View>: View {
   var body: some View {
     HStack(spacing: 8) {
       if let agentId { AgentIcon(agentId: agentId, size: 18) } else { FoxMark(size: 20) }
-      Text(verbatim: title ?? "Kettu").font(.system(size: 14, weight: .medium)).lineLimit(1)
+      Text(verbatim: title ?? "RetainCode").font(.system(size: 14, weight: .medium)).lineLimit(1)
       Spacer(minLength: 0)
       end
     }
@@ -867,14 +867,14 @@ struct IslandCorner: View {
         }
       } else if shown.manyRunning != nil {
         FoxMark(size: 21)
-        Text(verbatim: "Kettu")
+        Text(verbatim: "RetainCode")
       } else if let id = shown.shown.sessionId, let bot = faces.index.face(forSession: id) {
         FaceView(key: bot.key, mood: shown.mood, size: 40, badge: false)
           .padding(EdgeInsets(top: -6, leading: -5, bottom: -6, trailing: -2))
         Text(verbatim: bot.face.name)
       } else {
         IslandWho(shown: shown, size: 21, opened: true)
-        Text(verbatim: shown.shown.facts.agentId.map(LiveNames.agent) ?? "Kettu")
+        Text(verbatim: shown.shown.facts.agentId.map(LiveNames.agent) ?? "RetainCode")
       }
     }
     .font(.system(size: 14, weight: .semibold))
@@ -964,7 +964,7 @@ struct IslandBody: View {
         if !isNamed {
           HStack(spacing: 7) {
             if shown.manyRunning != nil, let agent = facts.agentId { AgentIcon(agentId: agent, size: 18) }
-            Text(verbatim: shown.shown.title ?? "Kettu").liveTitle().lineLimit(1)
+            Text(verbatim: shown.shown.title ?? "RetainCode").liveTitle().lineLimit(1)
           }
         }
         PlanLine(

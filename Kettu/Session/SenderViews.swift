@@ -109,7 +109,7 @@ private struct QuotedMessageHead: View {
       }
       return bot.name
     }
-    if entry.kettu == true { return "Kettu" }
+    if entry.kettu == true { return "RetainCode" }
     let base = sender?.title ?? entry.from?.title ?? String(localized: "Another session")
     if let hostName = entry.from?.hostName, !hostName.isEmpty {
       return "\(hostName) · \(base)"

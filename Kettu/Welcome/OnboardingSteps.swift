@@ -808,11 +808,11 @@ struct OnboardingInstall: View {
         OnboardingNumbered(
           number: 1,
           text: Text(
-            "On your computer, open \(Text(verbatim: "kettu.sh/download").foregroundStyle(.primary).fontWeight(.medium))"
+            "On your computer, open \(Text(verbatim: "github.com/wxyhgk/retain-code").foregroundStyle(.primary).fontWeight(.medium))"
           )
         ) {
           Button {
-            UIPasteboard.general.url = app.account.downloadURL
+            UIPasteboard.general.url = AccountModel.downloads
             copied = true
           } label: {
             Image(icon: copied ? .check : .copy)
@@ -843,7 +843,7 @@ struct OnboardingInstall: View {
       }
       .padding(.top, 20)
     } actions: {
-      ShareLink(item: app.account.downloadURL) {
+      ShareLink(item: AccountModel.downloads) {
         Label("Send the link to my computer", image: .share)
       }
       .buttonStyle(.primary(.large, fill: true))

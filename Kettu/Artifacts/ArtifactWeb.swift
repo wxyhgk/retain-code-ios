@@ -405,7 +405,7 @@ final class ArtifactSchemeHandler: NSObject, WKURLSchemeHandler {
             }
             defer { group.cancelAll() }
             return try await group.next() ?? nil
-          } ?? ArtifactRuntime.error(message, code: "failed", "Kettu took too long to answer.")
+          } ?? ArtifactRuntime.error(message, code: "failed", "RetainCode took too long to answer.")
       } catch {
         result = ArtifactRuntime.error(message, code: "failed", "The host did not answer.")
       }

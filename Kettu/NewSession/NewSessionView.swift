@@ -1389,7 +1389,7 @@ private struct SlashRows: View {
     switch command.source {
     case .plugin(_, _, let title)?: Text(verbatim: title)
     case .user?: Text("Yours")
-    case .kettu?: Text(verbatim: "Kettu")
+    case .kettu?: Text(verbatim: "RetainCode")
     case nil: Text(verbatim: agent)
     }
   }

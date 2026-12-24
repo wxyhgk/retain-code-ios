@@ -38,7 +38,7 @@ struct UsageExport {
   }
   private var stem: String {
     let (from, to) = dayEnds
-    return from == to ? "kettu-usage-\(from)" : "kettu-usage-\(from)-to-\(to)"
+    return from == to ? "retaincode-usage-\(from)" : "retaincode-usage-\(from)-to-\(to)"
   }
 
   private static func day(_ at: Double) -> String {

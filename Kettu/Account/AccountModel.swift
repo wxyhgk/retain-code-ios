@@ -56,8 +56,8 @@ final class AccountModel {
   var devicesURL: URL { core.page("/account/devices/") }
   /// The website's privacy policy.
   var privacyURL: URL { Self.site("/privacy/") }
-  /// The website's downloads of Kettu for computers.
-  var downloadURL: URL { Self.site("/download/") }
+  /// Where the desktop app is downloaded.
+  static let downloads = URL(string: "https://github.com/wxyhgk/retain-code/releases/latest")!
   /// Sends a problem report of this iPhone with the account; its id.
   func submitReport(bundle: Data, description: String) async throws -> String {
     try await core.submitReport(

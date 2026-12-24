@@ -63,10 +63,16 @@
     },
     "Kettu can't keep this here. Open Kettu and try again.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RetainCode can't keep this here. Open RetainCode and try again."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettu 没能保存它。打开 Kettu 后再试一次。"
+            "value": "RetainCode 没能保存它。打开 RetainCode 后再试一次。"
           }
         }
       }
@@ -93,10 +99,16 @@
     },
     "Nothing Kettu can add": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing RetainCode can add"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有 Kettu 能加入的内容"
+            "value": "没有 RetainCode 能加入的内容"
           }
         }
       }
@@ -113,10 +125,16 @@
     },
     "Open Kettu and add a computer first, then share to one of its sessions.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open RetainCode and add a computer first, then share to one of its sessions."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "先打开 Kettu 添加一台电脑，再分享到它的会话。"
+            "value": "先打开 RetainCode 添加一台电脑，再分享到它的会话。"
           }
         }
       }
@@ -183,10 +201,16 @@
     },
     "Kettu can add this once one of your computers is online.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RetainCode can add this once one of your computers is online."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "等你有一台电脑在线，Kettu 就能把它加进去。"
+            "value": "等你有一台电脑在线，RetainCode 就能把它加进去。"
           }
         }
       }
@@ -712,10 +736,16 @@
     },
     "Add to Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add to RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加到 Kettu"
+            "value": "加到 RetainCode"
           }
         }
       }
@@ -762,10 +792,16 @@
     },
     "It waits in the draft there. You send it from Kettu.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It waits in the draft there. You send it from RetainCode."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "内容会放进那里的草稿，由你在 Kettu 里发送。"
+            "value": "内容会放进那里的草稿，由你在 RetainCode 里发送。"
           }
         }
       }

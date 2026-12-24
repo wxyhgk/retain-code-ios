@@ -15,7 +15,7 @@ struct RequestsControlWidget: ControlWidget {
       ControlWidgetButton(action: OpenWaitingRequestsControlIntent()) {
         Label {
           needs == 0 ? Text("All clear") : Text("\(needs) need you")
-          Text(verbatim: "Kettu")
+          Text(verbatim: "RetainCode")
         } icon: {
           Image(icon: needs == 0 ? .checkCircle : .hand)
         }

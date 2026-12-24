@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The app's icon: the default fox-orange Kettu, five plain versions, and nine origami variants.
+/// The app's icon: RetainCode's own, five plain versions, and nine in other colors.
 enum AppIconChoice: String, CaseIterable, Identifiable {
   case kettu, ink, paper, orangeFlat, inkSheets, paperSheets
   case origamiKettu, origamiWarm, origamiOrange, origamiInk, origamiPaper, origamiNight
@@ -47,7 +47,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 
   var name: String {
     switch self {
-    case .kettu: "Kettu"
+    case .kettu: "RetainCode"
     case .ink: String(localized: "Ink")
     case .paper: String(localized: "Paper")
     case .orangeFlat: String(localized: "Orange Flat")
@@ -87,7 +87,7 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
   }
 }
 
-/// Picks the app's icon across the Classic and Origami sets, the chosen one ringed and checked.
+/// Picks the app's icon across both sets, the chosen one ringed and checked.
 /// iOS confirms each change with a notice of its own.
 struct AppIconView: View {
   @State private var choice = AppIconChoice.current
@@ -103,7 +103,7 @@ struct AppIconView: View {
       Section {
         grid(AppIconChoice.origamiCases)
       } header: {
-        Text("Origami")
+        Text("More colors")
       } footer: {
         FormFootnoteMark {
           Text(

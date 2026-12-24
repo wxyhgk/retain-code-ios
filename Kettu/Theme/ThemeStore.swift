@@ -90,9 +90,9 @@ final class ThemeStore {
     applyCurrentSelection(crossFade: false)
   }
 
-  /// Display name of the currently active theme (`"Kettu"` when built-in or broken).
+  /// Display name of the currently active theme (`"RetainCode"` when built-in or broken).
   var activeThemeName: String {
-    guard brokenActiveTheme == nil, let active = activeInstalledTheme else { return "Kettu" }
+    guard brokenActiveTheme == nil, let active = activeInstalledTheme else { return "RetainCode" }
     return active.theme.name
   }
 

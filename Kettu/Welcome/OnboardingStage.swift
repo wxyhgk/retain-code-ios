@@ -287,7 +287,7 @@ struct WelcomePicture: View {
             topLeadingRadius: 14, bottomLeadingRadius: 4, bottomTrailingRadius: 14, topTrailingRadius: 14,
             style: .continuous)
         )
-        .offset(x: 226, y: 222)
+        .offset(x: 206, y: 222)
       OnboardingFoxShadow().offset(x: 121, y: 478)
       OnboardingFox(size: 230).offset(x: 86, y: 260)
     }
@@ -460,10 +460,10 @@ struct ComputersPicture: View {
   }
 }
 
-/// kettu.sh's download page.
+/// The desktop app's download page.
 struct DownloadPicture: View {
   var body: some View {
-    OnboardingPaper(url: "kettu.sh/download", width: 250) {
+    OnboardingPaper(url: "github.com/wxyhgk/retain-code", width: 250) {
       VStack(spacing: 0) {
         Image(.onboardingSiteFox).resizable().frame(width: 28, height: 28)
         OnboardingBar(width: 130, height: 9, strong: true).padding(.top, 10)

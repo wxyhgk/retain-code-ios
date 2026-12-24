@@ -587,7 +587,8 @@ struct PhoneBundle {
     var copyError: (any Error)?
     NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &failure) { url in
       let out = manager.temporaryDirectory.appending(
-        path: "kettu-report-\(Date.now.formatted(.iso8601.year().month().day()))-\(UUID().uuidString.prefix(6)).zip")
+        path:
+          "retaincode-report-\(Date.now.formatted(.iso8601.year().month().day()))-\(UUID().uuidString.prefix(6)).zip")
       do {
         try manager.copyItem(at: url, to: out)
         zipped = out

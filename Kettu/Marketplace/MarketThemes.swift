@@ -819,7 +819,7 @@ struct InstalledThemesSection: View {
   }
 
   private var showBuiltin: Bool {
-    needle.isEmpty || "kettu".contains(needle) || "built-in".contains(needle)
+    needle.isEmpty || "retaincode".contains(needle) || "kettu".contains(needle) || "built-in".contains(needle)
   }
 
   var body: some View {
@@ -996,7 +996,7 @@ struct InstalledThemesSection: View {
       ThemeCardSwatch(light: .kettu(dark: false), dark: .kettu(dark: true), size: 44)
       VStack(alignment: .leading, spacing: 2) {
         HStack(spacing: 6) {
-          Text(verbatim: "Kettu")
+          Text(verbatim: "RetainCode")
             .font(Typography.scaled(15.5, .semibold, relativeTo: .callout))
             .foregroundStyle(Palette.ink)
           Pill("Built-in", tone: .neutral)
@@ -1325,7 +1325,7 @@ struct StandaloneInstalledThemesPage: View {
           ThemeCardSwatch(light: .kettu(dark: false), dark: .kettu(dark: true), size: 44)
           VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 6) {
-              Text(verbatim: "Kettu")
+              Text(verbatim: "RetainCode")
                 .font(Typography.scaled(15.5, .semibold, relativeTo: .callout))
                 .foregroundStyle(Palette.ink)
               Pill("Built-in", tone: .neutral)

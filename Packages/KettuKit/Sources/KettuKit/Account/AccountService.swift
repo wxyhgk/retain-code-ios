@@ -327,7 +327,7 @@ public struct AccountService: Sendable {
   }
 
   private func unexpected(_ path: String) -> AccountServiceError {
-    AccountServiceError(code: "server_error", message: "\(path) gave an answer Kettu cannot read", status: 200)
+    AccountServiceError(code: "server_error", message: "\(path) gave an answer RetainCode cannot read", status: 200)
   }
 
   /// `application/x-www-form-urlencoded`, as URLSearchParams writes it.

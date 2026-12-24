@@ -494,10 +494,16 @@
     },
     "Answer in Kettu (%lld)": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer in RetainCode (%lld)"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu 回答（共 %lld 题）"
+            "value": "打开 RetainCode 回答（共 %lld 题）"
           }
         }
       }
@@ -524,10 +530,16 @@
     },
     "Choose in Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose in RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 中选择"
+            "value": "在 RetainCode 中选择"
           }
         }
       }
@@ -654,10 +666,16 @@
     },
     "Details hidden · Tap to open Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details hidden · Tap to open RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已隐藏详情 · 点按打开 Kettu"
+            "value": "已隐藏详情 · 点按打开 RetainCode"
           }
         }
       }
@@ -914,10 +932,16 @@
     },
     "Lock Screen details hidden · Tap to open Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock Screen details hidden · Tap to open RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已隐藏锁屏详情 · 点按打开 Kettu 查看并处理"
+            "value": "已隐藏锁屏详情 · 点按打开 RetainCode 查看并处理"
           }
         }
       }
@@ -1004,10 +1028,16 @@
     },
     "No update from host for 30m. Dismiss now or open Kettu to resync.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No update from host for 30m. Dismiss now or open RetainCode to resync."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "主机超过 30 分钟未送达新状态，已停止计时。可一键收起或打开 Kettu 重新同步。"
+            "value": "主机超过 30 分钟未送达新状态，已停止计时。可一键收起或打开 RetainCode 重新同步。"
           }
         }
       }
@@ -1064,40 +1094,64 @@
     },
     "Open Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu"
+            "value": "打开 RetainCode"
           }
         }
       }
     },
     "Open Kettu once an agent on your computer reports its limits.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open RetainCode once an agent on your computer reports its limits."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "电脑上的智能体报告限额后，打开 Kettu 就能看到。"
+            "value": "电脑上的智能体报告限额后，打开 RetainCode 就能看到。"
           }
         }
       }
     },
     "Open Kettu to see your sessions here.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open RetainCode to see your sessions here."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu，就能在这里看到你的会话。"
+            "value": "打开 RetainCode，就能在这里看到你的会话。"
           }
         }
       }
     },
     "Open in Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 中打开"
+            "value": "在 RetainCode 中打开"
           }
         }
       }
@@ -1504,10 +1558,16 @@
     },
     "Sync in Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sync in RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu 同步"
+            "value": "打开 RetainCode 同步"
           }
         }
       }
@@ -1867,20 +1927,32 @@
     },
     "No word from %@ for 30 min. Dismiss it, or open Kettu to sync.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No word from %@ for 30 min. Dismiss it, or open RetainCode to sync."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ 已 30 分钟无消息。可以关闭，或打开 Kettu 同步。"
+            "value": "%@ 已 30 分钟无消息。可以关闭，或打开 RetainCode 同步。"
           }
         }
       }
     },
     "No word from your computer for 30 min. Dismiss it, or open Kettu to sync.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No word from your computer for 30 min. Dismiss it, or open RetainCode to sync."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "电脑已 30 分钟无消息。可以关闭，或打开 Kettu 同步。"
+            "value": "电脑已 30 分钟无消息。可以关闭，或打开 RetainCode 同步。"
           }
         }
       }
@@ -1907,10 +1979,16 @@
     },
     "See how many agent requests need you and open them in Kettu.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See how many agent requests need you and open them in RetainCode."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "查看有多少智能体请求等你处理，并在 Kettu 中打开。"
+            "value": "查看有多少智能体请求等你处理，并在 RetainCode 中打开。"
           }
         }
       }
@@ -1927,10 +2005,16 @@
     },
     "Opens Kettu to the requests waiting for you.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens RetainCode to the requests waiting for you."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu 查看等待你处理的请求。"
+            "value": "打开 RetainCode 查看等待你处理的请求。"
           }
         }
       }
@@ -1947,20 +2031,32 @@
     },
     "Start a new agent session in Kettu.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new agent session in RetainCode."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 中开始新的智能体会话。"
+            "value": "在 RetainCode 中开始新的智能体会话。"
           }
         }
       }
     },
     "Opens Kettu to start a new agent session.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens RetainCode to start a new agent session."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu 开始新的智能体会话。"
+            "value": "打开 RetainCode 开始新的智能体会话。"
           }
         }
       }
@@ -2333,10 +2429,16 @@
     },
     "Add a folder in Kettu to see it here.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a folder in RetainCode to see it here."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 里添加文件夹，这里就会显示。"
+            "value": "在 RetainCode 里添加文件夹，这里就会显示。"
           }
         }
       }
@@ -2383,10 +2485,16 @@
     },
     "Answer in Kettu": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer in RetainCode"
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 中回答"
+            "value": "在 RetainCode 中回答"
           }
         }
       }
@@ -2893,10 +3001,16 @@
     },
     "Make one in Kettu to see it here.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make one in RetainCode to see it here."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 里新建一个，这里就会显示。"
+            "value": "在 RetainCode 里新建一个，这里就会显示。"
           }
         }
       }
@@ -3133,10 +3247,16 @@
     },
     "Open Kettu to read it from your computers.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open RetainCode to read it from your computers."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "打开 Kettu，从你的电脑读取。"
+            "value": "打开 RetainCode，从你的电脑读取。"
           }
         }
       }
@@ -3541,10 +3661,16 @@
     },
     "Start a new session in Kettu.": {
       "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start a new session in RetainCode."
+          }
+        },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 Kettu 中新建会话。"
+            "value": "在 RetainCode 中新建会话。"
           }
         }
       }
@@ -3955,6 +4081,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在工作"
+          }
+        }
+      }
+    },
+    "Kettu": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RetainCode"
           }
         }
       }

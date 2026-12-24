@@ -97,7 +97,7 @@ struct FollowActivity: Widget {
 
   private func title(_ what: FollowAttributes) -> String {
     switch what.subject {
-    case .session, .task: what.agentId.map(LiveNames.agent) ?? "Kettu"
+    case .session, .task: what.agentId.map(LiveNames.agent) ?? "RetainCode"
     default: what.name
     }
   }

@@ -8,13 +8,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Kettu uses the camera to scan the pairing code your computer shows and to take photos you attach to a message."
+            "value": "RetainCode uses the camera to scan the pairing code your computer shows and to take photos you attach to a message."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettu 用相机扫描电脑上显示的配对码，以及拍下你附在消息里的照片。"
+            "value": "RetainCode 用相机扫描电脑上显示的配对码，以及拍下你附在消息里的照片。"
           }
         }
       }
@@ -26,13 +26,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Kettu uses Face ID to make sure it is you before it opens a terminal or allows an agent request."
+            "value": "RetainCode uses Face ID to make sure it is you before it opens a terminal or allows an agent request."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettu 在打开终端或允许智能体的请求前，用 Face ID 确认是你本人。"
+            "value": "RetainCode 在打开终端或允许智能体的请求前，用 Face ID 确认是你本人。"
           }
         }
       }
@@ -44,13 +44,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Kettu connects straight to your computers on this network or your VPN."
+            "value": "RetainCode connects straight to your computers on this network or your VPN."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettu 经这个网络或你的 VPN 直接连到你的电脑。"
+            "value": "RetainCode 经这个网络或你的 VPN 直接连到你的电脑。"
           }
         }
       }
@@ -62,13 +62,13 @@
         "en": {
           "stringUnit": {
             "state": "new",
-            "value": "Kettu saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos."
+            "value": "RetainCode saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kettu 将对话和文件中的图片、导出为图片的页面，以及移动设备的截图和录屏存入你的照片。"
+            "value": "RetainCode 将对话和文件中的图片、导出为图片的页面，以及移动设备的截图和录屏存入你的照片。"
           }
         }
       }

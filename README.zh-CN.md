@@ -1,3 +1,5 @@
+> **RetainCode for iPhone and iPad** 是 [Kettu iOS 版](https://github.com/KettuAI/ios) 的修改版，沿用 AGPL-3.0 许可证。它可以登录你自己的账号服务器，并用插件的编辑器打开文件；配套的桌面版是 [RetainCode](https://github.com/wxyhgk/retain-code)。以下是原版的 README，其中的链接和 TestFlight 都指向 Kettu。
+
 <div align="center">
 
 <h1>

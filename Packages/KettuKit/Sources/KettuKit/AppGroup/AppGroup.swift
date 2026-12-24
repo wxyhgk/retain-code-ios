@@ -3,7 +3,7 @@ import os
 
 /// The container the app shares with its widgets and its share extension.
 public enum AppGroup {
-  public static let id = "group.sh.kettu.ios"
+  public static let id = "group.com.wxyhgk.retaincode"
 
   /// Nil in a build without the App Group entitlement.
   public static var container: URL? {

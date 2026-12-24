@@ -1,3 +1,5 @@
+> **RetainCode for iPhone and iPad** is a modified version of [Kettu for iOS](https://github.com/KettuAI/ios), under the same AGPL-3.0 license. It signs in to an account server of your own and opens files in the plugins' editors; its desktop app is [RetainCode](https://github.com/wxyhgk/retain-code). What follows is the original's README: its links and its TestFlight lead to Kettu.
+
 <div align="center">
 
 <h1>

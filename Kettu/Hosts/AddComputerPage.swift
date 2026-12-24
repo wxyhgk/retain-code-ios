@@ -46,10 +46,10 @@ struct AddComputerPage: View {
           TwoLineLabel(
             title: Text("Over SSH"), note: Text("Kettu installs itself there and connects back"), icon: .server)
         }
-        ShareLink(item: Self.download) {
+        ShareLink(item: AccountModel.downloads) {
           ChevronRow {
             LabeledContent {
-              Text(verbatim: "kettu.sh").fixedSize()
+              Text(verbatim: "GitHub").fixedSize()
             } label: {
               Label("Send yourself the download link", image: .share)
             }
@@ -64,8 +64,6 @@ struct AddComputerPage: View {
     .refreshable { await discovery.read(app) }
     .pairsComputers(discovery)
   }
-
-  private static let download = URL(string: "https://kettu.sh/download")!
 
   @ViewBuilder private var account: some View {
     let rows = discovery.account

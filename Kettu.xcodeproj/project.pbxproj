@@ -540,13 +540,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Kettu/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Kettu uses the camera to scan the pairing code your computer shows and to take photos you attach to a message.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kettu saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Kettu uses Face ID to make sure it is you before it opens a terminal or allows an agent request.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kettu connects straight to your computers on this network or your VPN.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "RetainCode uses the camera to scan the pairing code your computer shows and to take photos you attach to a message.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "RetainCode saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "RetainCode uses Face ID to make sure it is you before it opens a terminal or allows an agent request.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RetainCode connects straight to your computers on this network or your VPN.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -557,7 +557,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -579,13 +579,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Kettu/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Kettu uses the camera to scan the pairing code your computer shows and to take photos you attach to a message.";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Kettu saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Kettu uses Face ID to make sure it is you before it opens a terminal or allows an agent request.";
-				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Kettu connects straight to your computers on this network or your VPN.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "RetainCode uses the camera to scan the pairing code your computer shows and to take photos you attach to a message.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "RetainCode saves images from conversations and files, pages you export as pictures, and device screenshots and recordings to your photos.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "RetainCode uses Face ID to make sure it is you before it opens a terminal or allows an agent request.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "RetainCode connects straight to your computers on this network or your VPN.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -596,7 +596,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -617,13 +617,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -645,13 +645,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuWidgets/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.widgets;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -673,13 +673,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuShare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -701,13 +701,13 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuShare/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.share;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.share;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -728,13 +728,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuNotifications/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.notifications;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -755,13 +755,13 @@
 				CODE_SIGN_STYLE = Automatic;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = KettuNotifications/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Kettu;
+				INFOPLIST_KEY_CFBundleDisplayName = RetainCode;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = sh.kettu.ios.notifications;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.retaincode.notifications;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

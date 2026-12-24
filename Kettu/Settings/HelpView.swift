@@ -229,7 +229,6 @@ enum WhatsNew {
       notes: [
         "The session page, the composer and its menus redesigned",
         "A computer's page and the pages under it redesigned",
-        "The app icon and the fox back in fox orange",
       ]),
   ]
 

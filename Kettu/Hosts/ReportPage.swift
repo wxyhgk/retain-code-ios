@@ -59,7 +59,7 @@ struct ReportPage: View {
     }
     .fileExporter(
       isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), document: saving,
-      contentType: .zip, defaultFilename: "kettu-report"
+      contentType: .zip, defaultFilename: "retaincode-report"
     ) { result in
       if case .success = result {
         savedLocally = true
@@ -272,7 +272,7 @@ struct ReportPage: View {
           description: description, range: range, extras: ReportExtra.allCases.filter(extras.contains),
           context: draft?.context)
         let url = FileManager.default.temporaryDirectory
-          .appendingPathComponent("kettu-report-\(Date.now.formatted(.iso8601.year().month().day())).zip")
+          .appendingPathComponent("retaincode-report-\(Date.now.formatted(.iso8601.year().month().day())).zip")
         try built.zip.write(to: url)
         file = url
         report = built
