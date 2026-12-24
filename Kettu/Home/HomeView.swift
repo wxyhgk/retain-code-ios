@@ -41,7 +41,11 @@ struct HomeView: View {
     }
     .tabTopBar(home: !app.hosts.isEmpty)
     .onChange(of: app.hostFilter) { dragging = nil }
-    .onAppear {
+    // On iOS 18 a page drawn again in a tab behind the one in front appears and disappears at once.
+    // Taken as shown, it would draw itself again and never stop; the disappearing cancels the task
+    // before it runs.
+    .task {
+      guard !Task.isCancelled else { return }
       onScreen = true
       board.setCovered(false)
     }
