@@ -328,6 +328,13 @@ public actor KettuAccount {
     return try await authorized { try await service.relayToken($0) }
   }
 
+  /// The push gateway of the account's service, nil when it sends no notifications. Throws
+  /// `AccountNotSignedIn` while signed out, and what the service answered otherwise.
+  public func pushGateway() async throws -> PushGateway? {
+    let service = service
+    return try await authorized { try await service.pushGateway($0) }
+  }
+
   /// Sends a problem report of this device with the account; its id. Throws `AccountNotSignedIn`
   /// while signed out, and what the service answered otherwise.
   public func submitReport(bundle: Data, description: String, version: String, platform: String) async throws

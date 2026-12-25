@@ -27,6 +27,8 @@ final class FakeAccountService: Sendable {
     var lastForm: [String: String] = [:]
     /// Set on a self-hosted service: the sign-in key it takes and the account key it keeps sealed.
     var password: (signInKey: String, sealedKey: String)?
+    /// Whether it runs a push gateway for the app.
+    var sendsPushes = false
     /// Problem reports sent, each part of the form by its name.
     var reports: [[String: Data]] = []
     /// Metadata patches received on `PATCH /api/v1/me/clients/current`.
@@ -67,6 +69,10 @@ final class FakeAccountService: Sendable {
       case "/api/oauth/token": return token(form, &state)
       case "/api/v1/server" where state.password != nil:
         return (200, #"{"service":"kettu-account","version":1,"password":true,"signUp":"closed"}"#)
+      case "/api/v1/push/gateway":
+        guard bearer(request, state) != nil else { return Self.invalidToken }
+        guard state.sendsPushes else { return (404, #"{"error":"not_found"}"#) }
+        return (200, #"{"url":"https://www.kettu.test","pass":"kpp_pass"}"#)
       case "/api/oauth/revoke":
         state.revokes.append(form["token"] ?? "")
         if let family = state.refreshTokens[form["token"] ?? ""]?.family { state.revoked[family] = "signed_out" }
@@ -381,6 +387,16 @@ private struct AccountSetup {
     #expect(setup.service.state.withLock { $0.lastForm["token_type_hint"] } == "refresh_token")
     #expect(try setup.secrets.read(account: "kettu-account") == nil)
     #expect(await account.accessToken() == nil)
+  }
+
+  @Test func asksTheServiceForItsPushGateway() async throws {
+    let setup = AccountSetup()
+    let account = await setup.signedIn()
+    #expect(try await account.pushGateway() == nil)
+    setup.service.state.withLock { $0.sendsPushes = true }
+    #expect(try await account.pushGateway() == PushGateway(url: "https://www.kettu.test", pass: "kpp_pass"))
+    _ = await account.signOut()
+    await #expect(throws: AccountNotSignedIn.self) { try await account.pushGateway() }
   }
 
   @Test func listsTheAccountsClientsAndSignsOneOut() async throws {

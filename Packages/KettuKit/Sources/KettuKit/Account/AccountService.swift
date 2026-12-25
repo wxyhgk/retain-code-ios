@@ -232,6 +232,20 @@ public struct AccountService: Sendable {
       relayGroups: groups)
   }
 
+  /// The push gateway the service runs for this app, nil from one that sends no notifications.
+  public func pushGateway(_ accessToken: String) async throws -> PushGateway? {
+    var request = URLRequest(url: base.appending(path: "api/v1/push/gateway"))
+    request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
+    do {
+      let body = try await send(request, path: "/api/v1/push/gateway")
+      guard let url = body?["url"]?.stringValue, let pass = body?["pass"]?.stringValue, !url.isEmpty, !pass.isEmpty
+      else { throw unexpected("/api/v1/push/gateway") }
+      return PushGateway(url: url, pass: pass)
+    } catch let error as AccountServiceError where error.status == 404 {
+      return nil
+    }
+  }
+
   /// Sends a problem report of this device: the zip it packed, what the user wrote and the app's
   /// version and platform. The report's id, as `KR-` and six characters.
   public func submitReport(

@@ -1,6 +1,7 @@
 import ActivityKit
 import KettuKit
 import Observation
+import SwiftUI
 import UIKit
 import UserNotifications
 import WidgetKit
@@ -21,6 +22,16 @@ final class NotificationsModel {
 
   /// iOS's permission for Kettu's notifications.
   private(set) var authorization: UNAuthorizationStatus = .notDetermined
+  /// What brings the hosts' notifications here, as the account's server last said it.
+  enum Gateway: Hashable {
+    /// Not asked yet, or not reached.
+    case unknown
+    /// Signed out, or the server sends none.
+    case none
+    case found(PushGateway)
+  }
+
+  private(set) var gateway: Gateway = .unknown
   /// Each host's notifications as it last said them, by host id.
   private(set) var states: [String: NotificationsState] = [:]
   /// The hosts that cannot tell whether the user is at them, as the daemon, which has no screen.
@@ -168,6 +179,7 @@ final class NotificationsModel {
   @ObservationIgnored private var inMemorySoundLedger = NotificationSoundLedger()
   @ObservationIgnored private var followed: [String: Task<Void, Never>] = [:]
   @ObservationIgnored private var syncing: Task<Void, Never>?
+  @ObservationIgnored private var asking: Task<Void, Never>?
   /// Serializes `push-hosts.json` writes and supports synchronous flushing before backgrounding.
   @ObservationIgnored private let pushHostsQueue = DispatchQueue(label: "sh.kettu.ios.push-hosts", qos: .utility)
 
@@ -257,6 +269,7 @@ final class NotificationsModel {
       onActivityUpdate: { [weak self] in self?.syncLiveActivitiesNow() })
     Task { await refreshAuthorization() }
     Task { await followHosts() }
+    Task { await followGateway() }
     Task { await keepTidy() }
     // A change of Face ID before allowing changes what notifications and Live Activities offer.
     Task {
@@ -298,6 +311,7 @@ final class NotificationsModel {
   func cameForward() async {
     activities.enterForeground()
     await refreshAuthorization()
+    if case .found = gateway {} else { askGateway() }
     await tidy()
   }
 
@@ -323,6 +337,7 @@ final class NotificationsModel {
       galleryAuthorization = authorization
       self.authorization = authorization
       self.states = states
+      gateway = .found(PushGateway(url: "https://example.com", pass: ""))
     }
   #endif
 
@@ -358,6 +373,53 @@ final class NotificationsModel {
     activities.end(host: host.id)
     if let remote = host.remote, host.state == .connected, host.features.contains(Push.feature) {
       _ = try? await withTimeout(.seconds(3)) { try await remote.setNotifications(NotificationsUpdate(target: .clear)) }
+    }
+  }
+
+  // MARK: The gateway
+
+  /// Why no computer can reach this device, nil while one can or it is not known.
+  var missingGateway: Text? {
+    guard gateway == .none, let account = app?.account else { return nil }
+    return account.services.isOwn && account.status.account != nil
+      ? Text("Your account server doesn't send notifications yet, so your computers can't reach this device.")
+      : Text("Notifications come through your own account server. Sign in to it under You › Account to get them.")
+  }
+
+  /// Asks for the gateway at launch and again whenever the account changes.
+  private func followGateway() async {
+    var asked: [String?]?
+    while !Task.isCancelled, let app {
+      let now = [app.account.services.account.absoluteString, app.account.status.account?.profile.id]
+      if now != asked {
+        asked = now
+        asking?.cancel()
+        asking = nil
+        gateway = now[1] == nil ? .none : .unknown
+        askGateway()
+        syncAll()
+      }
+      await app.nextChange { _ = app.account.status }
+    }
+  }
+
+  /// One ask at a time. Without an answer the hosts keep the target they have.
+  private func askGateway() {
+    guard asking == nil, let account = app?.account else { return }
+    asking = Task {
+      do {
+        let found = try await account.pushGateway()
+        guard !Task.isCancelled else { return }
+        let next: Gateway = found.map { .found($0) } ?? .none
+        if next != gateway {
+          gateway = next
+          syncAll()
+        }
+      } catch {
+        guard !Task.isCancelled else { return }
+        Logger.notifications.error("Could not ask for the push gateway: \(error.localizedDescription)")
+      }
+      asking = nil
     }
   }
 
@@ -404,6 +466,7 @@ final class NotificationsModel {
   /// Reads the host's state, which brings its signing key, and sends the target and the choices
   /// that belong to this device when they differ from what the host has.
   private func sync(_ host: HostModel?) async {
+    if gateway == .unknown { askGateway() }
     guard let host, let remote = host.remote, host.features.contains(Push.feature) else { return }
     do {
       var state = try await remote.notifications()
@@ -443,14 +506,21 @@ final class NotificationsModel {
     }
   }
 
-  /// What a host should send to: nothing in Local, which reaches no push service, or while iOS
-  /// refuses Kettu's notifications, and the same while the APNs token is still to come.
+  /// What a host should send to: nothing in Local, which reaches no push service, while no gateway
+  /// serves this app or while iOS refuses its notifications, and the same while the gateway or the
+  /// APNs token is still to come.
   private func target(for hostId: String) -> NotificationsUpdate.Target {
     if app?.localMode == true { return .clear }
     switch authorization {
     case .denied: return .clear
     case .notDetermined: return .keep
     default: break
+    }
+    let found: PushGateway
+    switch gateway {
+    case .unknown: return .keep
+    case .none: return .clear
+    case .found(let gateway): found = gateway
     }
     guard let deviceToken else { return .keep }
     let enabled = liveActivity && ActivityAuthorizationInfo().areActivitiesEnabled
@@ -460,7 +530,7 @@ final class NotificationsModel {
         token: deviceToken, environment: .current, activityStart: enabled ? activities.startToken : nil,
         activityUpdate: enabled ? activities.updateToken(host: hostId) : nil,
         activityVersion: enabled ? PushTarget.liveActivityVersion : nil,
-        activityKey: liveKey))
+        activityKey: liveKey, gateway: found))
   }
 
   /// Keeps the keys of the hosts this device knows where the extensions read them.

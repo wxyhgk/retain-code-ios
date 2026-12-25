@@ -24,11 +24,10 @@ struct HostNotificationsPage: View {
           }
         } footer: {
           FormFootnoteMark {
-            if !state.signedIn {
-              Text(
-                "\(host.displayName) isn't signed in to a Kettu account, so it can't send notifications. Sign in on \(host.displayName) in Settings › Account."
-              )
-              .foregroundStyle(Palette.att)
+            if let missing = notifications.missingGateway {
+              missing.foregroundStyle(Palette.att)
+            } else if state.hasGateway == nil {
+              Text("Update Kettu on \(host.displayName) to get notifications from it.").foregroundStyle(Palette.att)
             } else if !host.state.isConnected {
               Text("\(host.displayName) is offline. Its choices can change when it is back.")
             }

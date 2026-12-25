@@ -27,14 +27,10 @@ struct YouNotificationsView: View {
           }
         }
       }
-      if app.localMode {
+      if let missing = notifications.missingGateway {
         Section {
-          Banner(tone: .blue, icon: .info) {
-            Text(
-              "In Local, your computers can't send notifications, which go through Kettu's push service. Sign in to Kettu under You › Account to get them."
-            )
-          }
-          .formBareRow()
+          Banner(tone: .blue, icon: .info) { missing }
+            .formBareRow()
         }
       }
       kinds
@@ -303,7 +299,7 @@ private struct FromRow: View {
       Button(action: open) {
         SetLabel(
           title: Text(verbatim: host.displayName), note: note,
-          lead: .view(HostIcon(host.info, size: 20, relativeTo: .callout)), noteTone: signedOut ? Palette.att : nil
+          lead: .view(HostIcon(host.info, size: 20, relativeTo: .callout)), noteTone: outdated ? Palette.att : nil
         )
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
@@ -318,13 +314,15 @@ private struct FromRow: View {
     }
   }
 
-  private var signedOut: Bool {
-    host.state == .connected && NotificationsModel.shared.states[host.id]?.signedIn == false
+  /// Whether the computer is too old to send through the gateway that reaches this app.
+  private var outdated: Bool {
+    guard host.state == .connected, let state = NotificationsModel.shared.states[host.id] else { return false }
+    return state.hasGateway == nil
   }
 
   private var note: Text? {
     if !host.state.isConnected { return Text("Offline") }
-    if signedOut { return Text("Not signed in to a Kettu account") }
+    if outdated { return Text("Needs a newer Kettu") }
     guard known else {
       return host.state == .connected && !host.features.contains(Push.feature)
         ? Text("Needs a newer Kettu") : Text("Not read yet")

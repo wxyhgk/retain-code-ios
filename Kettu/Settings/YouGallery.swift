@@ -179,7 +179,7 @@
       return NotificationsState(
         json: [
           "choices": .object(choices),
-          "target": ["apns": true, "activityStart": true, "activityUpdate": true], "signedIn": true,
+          "target": ["apns": true, "activityStart": true, "activityUpdate": true, "gateway": true], "signedIn": true,
           "host": ["id": .string(ids[index]), "key": .string(key)],
         ])
     }

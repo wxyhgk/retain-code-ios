@@ -2479,16 +2479,6 @@
         }
       }
     },
-    "%@ isn't signed in to a Kettu account, so it can't send notifications. Sign in on %@ in Settings › Account.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ 没有登录 Kettu 账号，发不了通知。在 %2$@ 的设置 › 账号里登录。"
-          }
-        }
-      }
-    },
     "%@ isn't signed in to a Kettu account. Share the file instead.": {
       "localizations": {
         "zh-Hans": {
@@ -34000,16 +33990,6 @@
         }
       }
     },
-    "In Local, your computers can't send notifications, which go through Kettu's push service. Sign in to Kettu under You › Account to get them.": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "本地模式下，你的电脑没法发通知，因为通知要经过 Kettu 的推送服务。在“你 › 账号”里登录 Kettu 才能收到。"
-          }
-        }
-      }
-    },
     "In Recently deleted · %lld days left": {
       "localizations": {
         "en": {
@@ -47026,6 +47006,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "RetainCode 的通知已关闭"
+          }
+        }
+      }
+    },
+    "Notifications come through your own account server. Sign in to it under You › Account to get them.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知由你自己的账号服务器转发。在“你 › 账号”里登录后才能收到。"
           }
         }
       }
@@ -79978,6 +79968,16 @@
         }
       }
     },
+    "Your account server doesn't send notifications yet, so your computers can't reach this device.": {
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的账号服务器还不能发通知，所以电脑没法通知到这台设备。"
+          }
+        }
+      }
+    },
     "Your Bots": {
       "localizations": {
         "zh-Hans": {
@@ -92012,16 +92012,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "现在不在这台电脑上"
-          }
-        }
-      }
-    },
-    "Not signed in to a Kettu account": {
-      "localizations": {
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有登录 Kettu 账号"
           }
         }
       }

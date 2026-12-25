@@ -206,6 +206,13 @@ final class AccountModel {
     return try await core.clients()
   }
 
+  /// The gateway that brings the hosts' notifications to this app, nil when the server has none.
+  /// Kettu's own gateway reaches Kettu's app alone, so its service is not asked.
+  func pushGateway() async throws -> PushGateway? {
+    guard services.isOwn, status.account != nil else { return nil }
+    return try await core.pushGateway()
+  }
+
   /// 为当前登录账号的未登录 daemon 代签发独立设备凭证。
   func delegateDaemon(
     clientInfo: DaemonClientInfo,

@@ -5,6 +5,19 @@ public enum ApnsEnvironment: String, Codable, Hashable, Sendable {
   case sandbox, production
 }
 
+/// The push gateway that serves this build of the app, with the pass the hosts show it. Apple takes a
+/// push only from the app's own developer, so the hosts' usual gateway cannot reach this one.
+public struct PushGateway: Hashable, Sendable {
+  /// The gateway's origin.
+  public var url: String
+  public var pass: String
+
+  public init(url: String, pass: String) {
+    self.url = url
+    self.pass = pass
+  }
+}
+
 /// Where a host sends this device's notifications: its APNs token, and the Live Activity's tokens,
 /// each its bytes in lowercase hex.
 public struct PushTarget: Hashable, Sendable {
@@ -21,10 +34,12 @@ public struct PushTarget: Hashable, Sendable {
   public var activityVersion: Int?
   /// Dedicated 32-byte X25519 public key (base64url) used solely for sealing Live Activity envelopes.
   public var activityKey: String?
+  /// The gateway that reaches this device, nil for the host's own.
+  public var gateway: PushGateway?
 
   public init(
     token: String, environment: ApnsEnvironment, activityStart: String? = nil, activityUpdate: String? = nil,
-    activityVersion: Int? = nil, activityKey: String? = nil
+    activityVersion: Int? = nil, activityKey: String? = nil, gateway: PushGateway? = nil
   ) {
     self.token = token
     self.environment = environment
@@ -32,6 +47,7 @@ public struct PushTarget: Hashable, Sendable {
     self.activityUpdate = activityUpdate
     self.activityVersion = activityVersion
     self.activityKey = activityKey
+    self.gateway = gateway
   }
 
   /// A token's bytes in lowercase hex, as the hosts take it.
@@ -45,6 +61,7 @@ public struct PushTarget: Hashable, Sendable {
     if let activityVersion { activity["version"] = .int(activityVersion) }
     if let activityKey { activity["key"] = .string(activityKey) }
     if !activity.isEmpty { target["activity"] = .object(activity) }
+    if let gateway { target["gateway"] = ["url": .string(gateway.url), "pass": .string(gateway.pass)] }
     return .object(target)
   }
 }
@@ -169,7 +186,9 @@ public struct NotificationsState: Hashable, Sendable {
   public var activityVersion: Int?
   /// Whether the host has a dedicated Live Activity key for this device; nil on older hosts that do not support it.
   public var hasActivityKey: Bool?
-  /// Whether the host is signed in to a Kettu account, without which it sends no notifications.
+  /// Whether the host sends through a gateway this device named; nil on older hosts, which cannot.
+  public var hasGateway: Bool?
+  /// Whether the host can send: signed in to a Kettu account, or through this device's gateway.
   public var signedIn: Bool
   /// The host's id and its Ed25519 public key, which signs what it sends; the id is checked to be
   /// the key's.
@@ -191,6 +210,8 @@ public struct NotificationsState: Hashable, Sendable {
     activityVersion = json["target"]?["activityVersion"]?.intValue
     hasActivityKey =
       if case .bool(let flag) = json["target"]?["activityKey"] { flag } else { nil }
+    hasGateway =
+      if case .bool(let flag) = json["target"]?["gateway"] { flag } else { nil }
     self.signedIn = signedIn
     hostId = id
     hostKey = key
@@ -205,7 +226,8 @@ public struct NotificationsState: Hashable, Sendable {
       return !hasTarget
     case .set(let target):
       let keyMatches = hasActivityKey.map { $0 == (target.activityKey != nil) } ?? true
-      return hasTarget && hasActivityStart == (target.activityStart != nil)
+      let gatewayMatches = hasGateway.map { $0 == (target.gateway != nil) } ?? true
+      return hasTarget && gatewayMatches && hasActivityStart == (target.activityStart != nil)
         && hasActivityUpdate == (target.activityUpdate != nil)
         && activityVersion == target.activityVersion
         && keyMatches

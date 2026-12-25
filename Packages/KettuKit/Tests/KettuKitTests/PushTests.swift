@@ -452,6 +452,34 @@ private func seal(_ body: Data, signer: Curve25519.Signing.PrivateKey, to file: 
     #expect(PushTarget.hex(Data([0x0a, 0xff, 0x00])) == "0aff00")
   }
 
+  @Test func namesTheGatewayThatReachesThisApp() throws {
+    let file = try #require(PushVectors.file)
+    let gateway = PushGateway(url: "https://own.example:8443", pass: "kpp_pass")
+    let target = PushTarget(token: "a1", environment: .production, gateway: gateway)
+    #expect(
+      target.json == [
+        "apns": ["token": "a1", "environment": "production"],
+        "gateway": ["url": "https://own.example:8443", "pass": "kpp_pass"],
+      ])
+    let kept = { (gateway: Bool?) throws -> NotificationsState in
+      var target: JSONObject = ["apns": true, "activityStart": false, "activityUpdate": false]
+      if let gateway { target["gateway"] = .bool(gateway) }
+      return try #require(
+        NotificationsState(json: [
+          "choices": [
+            "permission": true, "turnEnded": true, "errors": true, "routines": false, "onlyAway": true,
+            "details": true, "muted": [],
+          ],
+          "target": .object(target), "signedIn": true,
+          "host": ["id": .string(file.keys.hostId), "key": .string(file.keys.hostPublicKey)],
+        ]))
+    }
+    #expect(try kept(true).matches(.set(target)))
+    #expect(try !kept(false).matches(.set(target)))
+    // An older host knows no gateways; sending it the same again would change nothing.
+    #expect(try kept(nil).hasGateway == nil && kept(nil).matches(.set(target)))
+  }
+
   @Test func writesOnlyWhatChanges() {
     #expect(NotificationsUpdate().json == [:])
     #expect(NotificationsUpdate(target: .clear).json == ["target": .null])
