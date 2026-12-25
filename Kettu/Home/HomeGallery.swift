@@ -39,8 +39,18 @@
     /// Optional detail page to open on launch (e.g. `host` opens the filtered/primary host dashboard).
     private static var detailOverride: String? { UserDefaults.standard.string(forKey: "KettuHomeDetail") }
 
+    /// Optional link the app is given a moment after launch, as by a tapped notification (e.g.
+    /// `kettu://session?host=gallery-many-2&id=m-2-4`).
+    private static var linkOverride: String? { UserDefaults.standard.string(forKey: "KettuHomeLink") }
+
     @MainActor static func stage(_ app: AppModel) {
       if NewSessionGallery.isOn { return NewSessionGallery.stage(app) }
+      if let link = linkOverride.flatMap(URL.init(string:)) {
+        Task { @MainActor in
+          try? await Task.sleep(for: .seconds(3))
+          app.handle(link, regular: app.usesSplitSelection)
+        }
+      }
       if let filter = hostFilterOverride, app.hosts.contains(where: { $0.id == filter }) {
         app.hostFilter = filter
       }

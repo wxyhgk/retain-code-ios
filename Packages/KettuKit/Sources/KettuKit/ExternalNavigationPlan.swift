@@ -20,6 +20,16 @@ public enum ExternalNavRoute: Hashable, Sendable {
   case routineRun(hostId: String, sessionId: String)
   /// 非归属容器的其余页面（如搜索、总览、设置等）。
   case other
+
+  /// The computer the page is about; nil for a page of none.
+  public var hostId: String? {
+    switch self {
+    case .project(let hostId, _), .noProject(let hostId), .session(let hostId, _), .task(let hostId, _),
+      .bot(let hostId, _), .botChat(let hostId, _, _), .routine(let hostId, _), .routineRun(let hostId, _):
+      hostId
+    case .other: nil
+    }
+  }
 }
 
 /// 外部入口打开某个会话时已知的归属上下文，来源于本地缓存摘要或已拉取的会话详情。
@@ -211,6 +221,12 @@ public enum ExternalNavigationPlanner {
     guard let targetHostId, !targetHostId.isEmpty else { return false }
     guard let currentHostFilter, !currentHostFilter.isEmpty else { return false }
     return currentHostFilter != targetHostId
+  }
+
+  /// The computer Home shows under a stack opened from outside, so that the way back ends where the
+  /// page came from: that of the page nearest Home, as a Bot's own for its work on another computer.
+  public static func homeComputer(under stack: [ExternalNavRoute]) -> String? {
+    stack.lazy.compactMap(\.hostId).first
   }
 
   /// 计算当前会话或当前项目之外仍在等待审批的会话数量（保底非负）。

@@ -219,6 +219,15 @@ import Testing
 }
 
 @Suite struct ExternalNavigationBotDeepLinkTests {
+  @Test("Home shows the computer of the page nearest it under a stack opened from outside")
+  func homeComputerUnderAStack() {
+    let session = ExternalNavRoute.session(hostId: "h2", sessionId: "s1")
+    #expect(ExternalNavigationPlanner.homeComputer(under: [session]) == "h2")
+    #expect(ExternalNavigationPlanner.homeComputer(under: [.bot(hostId: "h1", botId: "b1"), session]) == "h1")
+    #expect(ExternalNavigationPlanner.homeComputer(under: [.other, session]) == "h2")
+    #expect(ExternalNavigationPlanner.homeComputer(under: [.other]) == nil)
+  }
+
   @Test func routesBotMainWithChatIdDirectlyToBotChatUnderBotPage() {
     let context = ExternalSessionContext(
       hostId: "h1",

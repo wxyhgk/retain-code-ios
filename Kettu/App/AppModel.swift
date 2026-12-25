@@ -1190,6 +1190,7 @@ final class AppModel {
       guard let hostId = query["host"], let path = query["path"], host(hostId) != nil else { return }
       section = .home
       selection = nil
+      showComputer(hostId)
       paths[.home] = [.project(hostId: hostId, path: path)]
     case "new-session":
       section = .home
@@ -1212,6 +1213,7 @@ final class AppModel {
         let homeId = context.botHomeHostId ?? hostId
         section = .home
         selection = nil
+        showComputer(homeId)
         let botRoute = AppRoute.bot(BotRef(hostId: homeId, botId: botId))
         if let chatId = context.botChatId, !chatId.isEmpty {
           paths[.home] = [botRoute, .botChat(BotChatRoute(hostId: homeId, botId: botId, chatId: chatId))]
@@ -1221,6 +1223,7 @@ final class AppModel {
         return
       }
       section = .home
+      showComputer(hostId)
       paths[.home] = []
       selection = ref
       return
@@ -1249,6 +1252,7 @@ final class AppModel {
     guard let host = host(ref.hostId) else { return }
     section = .home
     selection = nil
+    showComputer(ref.hostId)
     let chat = host.bot(ref.botId)?.defaultChat
     if let text, !text.isEmpty {
       paths[.home] = [
@@ -1269,6 +1273,7 @@ final class AppModel {
       pendingExternalBackfill = nil
       section = .home
       selection = nil
+      showComputer(hostId)
       paths[.home] = [.task(TaskRef(hostId: hostId, taskId: taskId))]
       return
     }
@@ -1364,6 +1369,12 @@ final class AppModel {
     var sessionId: String
   }
 
+  /// Turns Home, under a page opened from outside, to the computer the page is about.
+  private func showComputer(_ id: String?) {
+    guard let id, hosts.count > 1, hostFilter != id, hosts.contains(where: { $0.id == id }) else { return }
+    hostFilter = id
+  }
+
   private func applyExternalNavigation(
     _ action: ExternalNavigationAction,
     backfillSession: (hostId: String, sessionId: String)?
@@ -1375,6 +1386,7 @@ final class AppModel {
       UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
       let resolved = resolveAppRoutes(plannedStack, preservingFrom: paths[.home] ?? [])
       section = .home
+      showComputer(ExternalNavigationPlanner.homeComputer(under: plannedStack))
       paths[.home] = resolved
       if needsBackfill, let backfillSession {
         pendingExternalBackfill = PendingExternalBackfill(
