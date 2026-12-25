@@ -324,10 +324,10 @@ struct BotAgentPage: View {
           title: Text(verbatim: host.agentName(bot.agentId)), note: usage.map { Text(verbatim: $0) },
           art: AnyView(AgentMark(bot.agentId, size: 20)), value: String(localized: "Change"), items: agents
         )
-        if let choices = models?.choices, !choices.isEmpty {
+        if models?.choices?.isEmpty == false {
           BotChoiceRow(
             title: Text("Model"), icon: .cpu,
-            value: bot.model.flatMap { picked in choices.first { $0.value == picked }?.name ?? picked }
+            value: bot.model.map { host.modelTitle($0, agentId: bot.agentId).words }
               ?? String(localized: "Agent default")
           ) {
             [
@@ -335,12 +335,11 @@ struct BotAgentPage: View {
                 save(BotChanges(clearModel: true, clearEffort: true))
               }
             ]
-              + choices.map { choice in
-                .row(choice.name, on: bot.model == choice.value, disabled: !online) {
-                  save(BotChanges(model: choice.value, clearEffort: true))
-                }
+              + host.modelItems(of: bot.agentId, on: bot.model, disabled: !online) {
+                save(BotChanges(model: $0, clearEffort: true))
               }
           }
+          .truncationMode(.head)
         }
         if let stops = effort?.effortStops, !stops.isEmpty {
           BotChoiceRow(
@@ -849,7 +848,7 @@ extension AppModel {
     for (section, path) in paths {
       let index = path.firstIndex { route in
         switch route {
-        case .bot(let ref), .botAbout(let ref): ref.botId == botId
+        case .bot(let ref), .botAbout(let ref, _): ref.botId == botId
         case .botChat(let route): route.botId == botId
         case .botPanel(let route): route.botId == botId
         case .botSettings(let route): route.botId == botId

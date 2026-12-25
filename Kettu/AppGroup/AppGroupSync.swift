@@ -86,44 +86,46 @@ extension AppModel {
     let asks = PendingAsks()
     var lastNeedsCount = -1
     while !Task.isCancelled {
+      let rounds = hosts.map(\.requestRounds)
       let initialHosts = hosts.filter { !$0.wasRemoved && $0.loaded }
       let initialNodes = initialHosts.flatMap(\.homeTree)
       let initialBotWaiting = waitingBotMainSessions(on: initialHosts)
       let initialNeeds = NeedItem.items(initialNodes.filter(\.needsYou), botWaiting: initialBotWaiting, asks: asks)
-      // Fetch details for all waiting sessions (capped at 12) rather than only the first 4 widget
-      // rows so the Live Activity always has `requestId`, `actions`, and `quickOptions`.
-      var sources: [AskSource] = []
-      var seenSessions: Set<SessionRef> = []
-      if let focused = focusedSession,
-        let focusedHost = initialHosts.first(where: { $0.id == focused.hostId }),
-        let summary = focusedHost.summaries[focused.sessionId],
-        summary.archivedAt == nil && summary.prepared == nil && summary.origin != .botWork
-          && summary.permissionCount > 0
-      {
-        seenSessions.insert(focused)
-        sources.append(AskSource(host: focusedHost, sessionId: summary.id, changedAt: summary.updatedAt))
+      // Fetch details for the newest waiting sessions across connected hosts (capped at 12) rather
+      // than only the first 4 widget rows so offline hosts take no slots and the Live Activity
+      // always has `requestId`, `actions`, and `quickOptions`.
+      func candidate(for host: HostModel, _ summary: SessionSummary) -> AskSourcePicker.Candidate<SessionRef> {
+        AskSourcePicker.Candidate(
+          ref: SessionRef(hostId: host.id, sessionId: summary.id),
+          hostId: host.id,
+          sessionId: summary.id,
+          changedAt: summary.updatedAt,
+          sortAt: host.clock.local(summary.updatedAt),
+          connected: host.state.isConnected)
       }
-      for host in initialHosts {
-        let waitingSessions = host.summaries.values
+      let focusedCandidate: AskSourcePicker.Candidate<SessionRef>? = focusedSession.flatMap { focused in
+        guard let focusedHost = initialHosts.first(where: { $0.id == focused.hostId }),
+          let summary = focusedHost.summaries[focused.sessionId],
+          summary.archivedAt == nil && summary.prepared == nil && summary.origin != .botWork
+            && summary.permissionCount > 0
+        else { return nil }
+        return candidate(for: focusedHost, summary)
+      }
+      let waitingCandidates = initialHosts.flatMap { host in
+        host.summaries.values
           .filter { $0.archivedAt == nil && $0.prepared == nil && $0.origin != .botWork && $0.permissionCount > 0 }
-          .sorted { $0.updatedAt > $1.updatedAt }
-        for summary in waitingSessions {
-          let ref = SessionRef(hostId: host.id, sessionId: summary.id)
-          if seenSessions.insert(ref).inserted {
-            sources.append(AskSource(host: host, sessionId: summary.id, changedAt: summary.updatedAt))
-          }
-          if sources.count >= 12 { break }
-        }
-        if sources.count >= 12 { break }
+          .map { candidate(for: host, $0) }
       }
-      if sources.count < 12 {
-        for item in initialNeeds.prefix(SessionsSnapshot.shown) {
-          guard case .session(let summary) = item.kind else { continue }
-          let ref = SessionRef(hostId: item.host.id, sessionId: summary.id)
-          if seenSessions.insert(ref).inserted {
-            sources.append(AskSource(host: item.host, sessionId: summary.id, changedAt: summary.updatedAt))
-          }
-        }
+      let fallbackCandidates = initialNeeds.prefix(SessionsSnapshot.shown).compactMap {
+        item -> AskSourcePicker.Candidate<SessionRef>? in
+        guard case .session(let summary) = item.kind else { return nil }
+        return candidate(for: item.host, summary)
+      }
+      let hostsById = Dictionary(initialHosts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+      let sources = AskSourcePicker.pick(
+        focused: focusedCandidate, waiting: waitingCandidates, fallback: fallbackCandidates
+      ).compactMap { picked in
+        hostsById[picked.hostId].map { AskSource(host: $0, sessionId: picked.sessionId, changedAt: picked.changedAt) }
       }
       await asks.refresh(sources)
       let loadedHosts = hosts.filter { !$0.wasRemoved && $0.loaded }
@@ -215,6 +217,8 @@ extension AppModel {
       Following.shared.refresh(waitingRows)
       NotificationsModel.shared.syncLiveActivities(asks: asks)
       lastNeedsCount = needsCount
+      // Requests that changed while the above was read and written would go unnoticed below.
+      if hosts.map(\.requestRounds) != rounds { continue }
       await nextChange {
         for host in hosts {
           _ = host.summaries
@@ -225,8 +229,11 @@ extension AppModel {
           _ = host.loaded
           _ = host.cachedAt
           _ = host.wasRemoved
+          _ = host.clock.measured
+          _ = host.requestRounds
         }
       }
+      if hosts.map(\.requestRounds) != rounds { continue }
       let nextHosts = hosts.filter { !$0.wasRemoved && $0.loaded }
       let nextNeedsCount = widgetNeedsCount(
         nodes: nextHosts.flatMap(\.homeTree), botWaiting: waitingBotMainSessions(on: nextHosts))
@@ -356,17 +363,28 @@ extension AppModel {
 
   private var shareLists:
     [(
-      info: HostInfo, lists: (projects: [Project], sessions: [ShareChoices.Session], agents: [ShareChoices.Agent])?,
+      info: HostInfo,
+      lists: (
+        projects: [Project], sessions: [ShareChoices.Session], agents: [ShareChoices.Agent],
+        projectAgents: [String: String]
+      )?,
       offline: Bool
     )]
   {
     hosts.filter { !$0.wasRemoved }.map { host in
       let offline = if case .hostOffline = host.state { true } else { false }
       guard host.loaded else { return (host.info, nil, offline) }
-      let sessions = host.visibleSessions.map {
+      let visible = host.visibleSessions
+      let sessions = visible.map {
         ShareChoices.Session(hostId: host.id, summary: $0, projectName: host.projectName($0.projectPath))
       }
-      return (host.info, (host.projects, sessions, ShareChoices.Agent.offered(host.agents)), offline)
+      return (
+        host.info,
+        (
+          host.projects, sessions, ShareChoices.Agent.offered(host.agents),
+          ShareChoices.projectAgents(from: visible)
+        ), offline
+      )
     }
   }
 
@@ -394,7 +412,8 @@ extension SessionsSnapshot.Row {
     case .session(let summary):
       self.init(
         hostId: item.host.id, itemId: summary.id, title: titleOverride ?? item.title, agentId: summary.agentId,
-        waits: true, since: item.askedAt, hostName: hostName, platform: platform, signingHostId: signingHostId,
+        waits: true, since: item.host.clock.local(item.askedAt), hostName: hostName, platform: platform,
+        signingHostId: signingHostId,
         isBot: isBot, botName: botName)
       place(summary, on: item.host)
       if let ask = asks.ask(item.host, summary.id, entryId: item.entryId) {
@@ -404,14 +423,16 @@ extension SessionsSnapshot.Row {
       let step = task.steps.first { $0.state == .needsYou }
       self.init(
         hostId: item.host.id, itemId: task.id, isTask: true, title: task.title, steps: task.steps.map(\.state),
-        waits: true, line: step.map { String(localized: "\($0.name) is waiting for you") }, since: item.askedAt,
+        waits: true, line: step.map { String(localized: "\($0.name) is waiting for you") },
+        since: item.host.clock.local(item.askedAt),
         hostName: hostName, platform: platform)
       projectPath = task.projectPath
       projectName = item.host.projectName(task.projectPath)
       projectIsRepo = item.host.isRepository(task.projectPath)
     case .run(let need):
       self.init(
-        hostId: item.host.id, itemId: need.sessionId, title: item.title, waits: true, since: item.askedAt,
+        hostId: item.host.id, itemId: need.sessionId, title: item.title, waits: true,
+        since: item.host.clock.local(item.askedAt),
         hostName: hostName, platform: platform)
     }
   }
@@ -441,9 +462,11 @@ extension SessionsSnapshot.Row {
       ask = words.ask
       line = words.line
       isCommand = tool.toolKind == .execute
+      isFile = [.edit, .delete, .move, .read, .fetch].contains(tool.toolKind) ? true : nil
       caution = words.caution
       destructive = words.destructive ? true : nil
-      guard !words.destructive, !requireFaceIDToAllow, let permission = tool.permission, Self.fitsInlineApproval(tool),
+      guard !words.destructive, !requireFaceIDToAllow, let permission = tool.permission,
+        tool.toolKind != .delete, AskedSubject(tool, folder: folder).isWholeInLine,
         let allow = permission.options.first(where: { $0.kind == .allowOnce })
           ?? permission.options.first(where: { $0.kind.allows })
       else { return }
@@ -462,17 +485,6 @@ extension SessionsSnapshot.Row {
         Option(id: String($0.offset), name: $0.element.label)
       }
     default: break
-    }
-  }
-
-  /// Whether a card can show all of what it would allow: a short command on one line, or a file.
-  private static func fitsInlineApproval(_ tool: ToolEntry) -> Bool {
-    switch tool.toolKind {
-    case .execute:
-      let raw = (tool.rawInput ?? tool.title).trimmingCharacters(in: .whitespacesAndNewlines)
-      return !raw.isEmpty && !raw.contains("\n") && raw.count <= 100
-    case .delete: return false
-    default: return true
     }
   }
 
@@ -506,7 +518,7 @@ extension SessionsSnapshot.Row {
       (planStep == nil || planStep?.isEmpty == true) && summary.activity?.toolKind == .execute && activityText != nil
     self.init(
       hostId: host.id, itemId: summary.id, title: title ?? summary.shownTitle, agentId: summary.agentId, waits: false,
-      line: line, since: summary.turnStartedAt ?? summary.updatedAt,
+      line: line, since: host.clock.local(summary.turnStartedAt ?? summary.updatedAt),
       hostName: host.displayName, platform: host.info.system, isCommand: isCommand ? true : nil,
       planDone: summary.plan?.done, planTotal: summary.plan?.total,
       isBot: isBot, botName: botName)
@@ -522,7 +534,7 @@ extension SessionsSnapshot.Row {
       let step = task.steps.first { $0.state == .running }
       self.init(
         hostId: node.host.id, itemId: task.id, isTask: true, title: task.title, steps: task.steps.map(\.state),
-        waits: false, line: step?.name, since: step?.startedAt ?? task.updatedAt,
+        waits: false, line: step?.name, since: node.host.clock.local(step?.startedAt ?? task.updatedAt),
         hostName: node.host.displayName, platform: node.host.info.system)
       projectPath = task.projectPath
       projectName = node.host.projectName(task.projectPath)
@@ -533,7 +545,8 @@ extension SessionsSnapshot.Row {
 
 /// A permission request in the few words a card has room for.
 struct RequestSummary {
-  /// The agent's own words for it, or what kind of change it is; nil for a bare command.
+  /// What the agent calls the command, said to be its words, or what kind of change it is; nil for a
+  /// bare command.
   var ask: String?
   /// The command or the file.
   var line: String?
@@ -541,20 +554,16 @@ struct RequestSummary {
   var destructive = false
 
   init(_ tool: ToolEntry, folder: String?) {
-    let subject = PermissionSubject.of(tool, folder: folder)
-    let title = tool.title.trimmingCharacters(in: .whitespacesAndNewlines)
-    line = subject.split(whereSeparator: \.isNewline).first.map(String.init)
+    let subject = AskedSubject(tool, folder: folder)
+    line = subject.line
     switch tool.toolKind {
-    case .execute:
-      let command = tool.rawInput?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-      // Some agents name a command with the command itself.
-      if !title.isEmpty, !command.isEmpty, title != command, !title.contains(command.prefix(24)) { ask = title }
+    case .execute: ask = subject.agentTitle.map { String(localized: "The agent says: \($0)") }
     case .edit: ask = String(localized: "Change a file")
     case .delete: ask = String(localized: "Delete a file")
     case .move: ask = String(localized: "Move a file")
     case .read: ask = String(localized: "Read a file")
     case .fetch: ask = String(localized: "Open a web page")
-    default: ask = title.isEmpty ? nil : title
+    default: ask = subject.agentTitle
     }
     destructive = tool.effectivePermissionRisk == .destructive || tool.toolKind == .delete
     if destructive {

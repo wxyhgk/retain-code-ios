@@ -128,7 +128,8 @@
         ]) { _, b in b }
       case "caution":
         return session.merging([
-          "kind": "waiting", "count": 1, "since": .double(now - 45_000), "ask": "Push a branch to GitHub",
+          "kind": "waiting", "count": 1, "since": .double(now - 45_000),
+          "ask": "The agent says: Push a branch to GitHub",
           "body": "Run git push -u origin fix/streak-reset", "actionKind": "execute", "project": "habits-web",
           "caution": "Everyone in the repository will see it", "requestId": "gallery-caution",
           "actions": [
@@ -298,17 +299,17 @@
               [
                 try session("sample-mac", "s1", "Fix midnight streak reset", "habit-tracker", ago: 2),
                 try session("sample-mac", "s2", "JSON flag for habits report", "habit-tracker", ago: 30),
-              ], agents
+              ], agents, ["/Users/sam/Dev/habit-tracker": "claude-code"]
             ), false
           ),
           (
             build,
             (
               [projects[2]], [try session("sample-box", "s3", "Speed up the sync job", "notes-api", ago: 50)],
-              agents
+              agents, ["/Users/sam/Dev/notes-api": "claude-code"]
             ), false
           ),
-          (studio, (projects, [], agents), true),
+          (studio, (projects, [], agents, [:]), true),
         ], previous: nil)
     }
   }

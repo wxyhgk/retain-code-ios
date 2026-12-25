@@ -150,6 +150,8 @@ public struct PushContent: Hashable, Sendable {
   /// Present only while the device wants details.
   public var title: String?
   public var body: String?
+  /// What they are made of; nil where only the text is known.
+  public var parts: AttentionParts?
   public var kind: Kind
   /// What a Live Activity's state says beyond its kind, from hosts that send it.
   public var facts = ActivityFacts()
@@ -183,6 +185,18 @@ public struct PushContent: Hashable, Sendable {
     body = json["body"]?.stringValue
     self.kind = kind
     facts = ActivityFacts(json: json)
+    parts = Self.parts(json, of: kind)
+  }
+
+  /// The parts of a text of this kind; those of another kind say something else than the text.
+  private static func parts(_ json: JSONValue, of kind: Kind) -> AttentionParts? {
+    guard let parts = AttentionParts(json: json["parts"]) else { return nil }
+    let endsTurn = if case .turnEnded = parts { true } else { false }
+    switch kind {
+    case .permission, .waiting: return endsTurn ? nil : parts
+    case .turnEnded: return endsTurn ? parts : nil
+    default: return nil
+    }
   }
 
   private static func kind(_ json: JSONValue) -> Kind? {
@@ -304,6 +318,8 @@ public struct ActivityFacts: Hashable, Sendable {
   public var feedbackSubnote: String?
   /// Short status pill shown on the trailing side of the optimistic feedback state.
   public var feedbackPill: String?
+  /// Remaining waiting requests after the answered request, preserved across updates and expiry.
+  public var feedbackRemaining: Int?
   /// Stable dismiss key for user-dismissible terminal states (`error`, `ended`, `limit`).
   public var dismissKey: String?
   /// Optional sound scenario override from the host (for example, `bot` or `subtask`).
@@ -323,6 +339,7 @@ public struct ActivityFacts: Hashable, Sendable {
     if case .bool(let flag) = json["redacted"] { redacted = flag }
     feedbackSubnote = json["feedbackSubnote"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
     feedbackPill = json["feedbackPill"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
+    feedbackRemaining = json["feedbackRemaining"]?.intValue.flatMap { $0 >= 0 ? $0 : nil }
     dismissKey = json["dismissKey"]?.stringValue.flatMap { $0.isEmpty ? nil : $0 }
     since = Self.date(json["since"])
     if let done = json["plan"]?["done"]?.intValue, let total = json["plan"]?["total"]?.intValue, total > 0,

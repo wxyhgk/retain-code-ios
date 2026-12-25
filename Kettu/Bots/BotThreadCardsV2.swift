@@ -83,7 +83,7 @@ struct BotDeliveryCard: View {
       HStack(spacing: 8) {
         Image(icon: .pr)
           .font(Typography.icon(15, .medium))
-          .foregroundStyle(delivery.awaitsChoice || delivery.isUnfinished ? Palette.att : Palette.primaryInk)
+          .foregroundStyle(delivery.waits ? Palette.att : Palette.primaryInk)
         VStack(alignment: .leading, spacing: 1) {
           Text(verbatim: entry.title.isEmpty ? entry.projectName : entry.title)
             .font(Typography.scaled(14.5, .semibold, relativeTo: .callout))
@@ -125,7 +125,7 @@ struct BotDeliveryCard: View {
     .background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     .overlay {
       RoundedRectangle(cornerRadius: 16, style: .continuous)
-        .strokeBorder(delivery.awaitsChoice || delivery.isUnfinished ? Palette.attRing : Palette.line, lineWidth: 0.7)
+        .strokeBorder(delivery.waits ? Palette.attRing : Palette.line, lineWidth: 0.7)
     }
     .deliveryAnswer(answer, delivery: delivery)
   }
@@ -240,13 +240,14 @@ struct BotNoticeCard: View {
 
 struct BotEventLine: View {
   let entry: BotEventEntry
+  let clock: HostClock
 
   var body: some View {
     AnsweredRequestLine(
       .quiet(entry.event == .paused ? .pause : .play),
       entry.event == .paused
         ? String(localized: "\(entry.botName) was paused") : String(localized: "\(entry.botName) was resumed"),
-      subject: entry.at > 0 ? BotV2Labels.relativeTime(entry.at) : nil)
+      subject: entry.at > 0 ? BotV2Labels.relativeTime(clock.local(entry.at)) : nil)
   }
 }
 
@@ -369,8 +370,8 @@ struct BotTargetAccessCard: View {
         } label: {
           Label {
             reads
-              ? Text("Always let \(entry.botName) read \(targetLabel)")
-              : Text("Always let \(entry.botName) change \(targetLabel)")
+              ? Text("Always let \(VisibleText.marked(entry.botName)) read \(VisibleText.marked(targetLabel))")
+              : Text("Always let \(VisibleText.marked(entry.botName)) change \(VisibleText.marked(targetLabel))")
           } icon: {
             Image(icon: .checkDouble)
           }
@@ -468,7 +469,7 @@ struct BotSshAccessCard: View {
         Button("Allow once", image: .check) { answer(.allowOnce) }
           .buttonStyle(BotAnswerStyle(role: .main, large: true))
       }
-      Button("Always allow SSH to \(server)", image: .checkDouble) { answer(.allowPermanent) }
+      Button("Always allow SSH to \(VisibleText.marked(server))", image: .checkDouble) { answer(.allowPermanent) }
         .buttonStyle(.ghost(.small))
     }
     .disabled(busy || !model.host.state.isConnected)
@@ -674,6 +675,7 @@ struct BotWorkRequestCard: View {
   @Environment(\.splitCanDockColumns) private var splitCanDockColumns
   @Environment(\.answersInDock) private var answersInDock
   @State private var answered = 0
+  @State private var confirming: RequestAnswer?
 
   private var targetHost: HostModel {
     entry.workHostId.flatMap { app.host($0) } ?? model.host
@@ -687,12 +689,8 @@ struct BotWorkRequestCard: View {
       .joined(separator: " · ")
   }
 
-  /// 展示在代码块中的摘要：优先使用原始命令/参数，缺失时回退到首个目标路径。
-  private var subjectPreview: String? {
-    if let raw = entry.rawInput, !raw.isEmpty { return raw }
-    if let path = entry.locations.first?.path, !path.isEmpty { return path }
-    return nil
-  }
+  /// 请求的内容：命令原文、文件或输入；电脑没有发来时明确说明，不拿标题代替。
+  private var subject: AskedSubject { AskedSubject(entry.syntheticToolEntry) }
 
   private func openWorkSession() {
     app.open(
@@ -752,6 +750,15 @@ struct BotWorkRequestCard: View {
     .padding(.horizontal, 4)
   }
 
+  /// 命令和文件用 Kettu 自己的话作标题，其他请求用工具名。
+  private var cardTitle: Text {
+    switch entry.toolKind {
+    case .execute: Text("Run a command")
+    case .read, .edit, .delete, .move, .fetch: PermissionWords.of(entry.syntheticToolEntry, folder: nil).title
+    default: Text(verbatim: entry.toolTitle.isEmpty ? entry.workSessionTitle : entry.toolTitle)
+    }
+  }
+
   private var permissionSummaryCard: some View {
     VStack(alignment: .leading, spacing: 9) {
       HStack(spacing: 7) {
@@ -759,7 +766,7 @@ struct BotWorkRequestCard: View {
           .font(Typography.icon(15))
           .foregroundStyle(entry.waits ? Palette.att : Palette.ink3)
         VStack(alignment: .leading, spacing: 1) {
-          Text(verbatim: entry.toolTitle.isEmpty ? entry.workSessionTitle : entry.toolTitle)
+          cardTitle
             .font(Typography.scaled(14.5, .semibold, relativeTo: .callout))
             .foregroundStyle(Palette.ink)
             .lineLimit(1)
@@ -777,22 +784,21 @@ struct BotWorkRequestCard: View {
           .buttonStyle(.plain)
       }
 
-      if let preview = subjectPreview {
-        Text(verbatim: preview)
-          .font(Typography.mono(12, relativeTo: .caption))
-          .foregroundStyle(Palette.ink2)
-          .lineLimit(3)
-          .padding(9)
-          .frame(maxWidth: .infinity, alignment: .leading)
+      if let text = subject.text {
+        AskCode(text: text, lines: 3, size: 12, indent: 0)
+          .padding(.horizontal, 9)
+          .padding(.top, 2)
+          .padding(.bottom, 9)
           .background(Palette.codeBlock, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+      } else if subject.isMissing {
+        AskFact(icon: .alertCircle, text: Text(verbatim: subject.missingWords))
       }
 
-      if let reason = entry.reason, !reason.isEmpty {
-        Text(verbatim: reason)
-          .font(Typography.scaled(13, relativeTo: .footnote))
-          .foregroundStyle(Palette.ink2)
-          .fixedSize(horizontal: false, vertical: true)
+      // An answered request keeps its reason, though not its permission.
+      if let reason = subject.reason ?? entry.reason, !reason.isEmpty {
+        AskFact(icon: .shield, text: Text("Why it asks: \(reason)"))
       }
+      AgentWords(words: subject.agentWords)
 
       if let perm = entry.permission, entry.permissionResult == nil {
         if !answersInDock {
@@ -803,8 +809,7 @@ struct BotWorkRequestCard: View {
               HStack(spacing: 8) {
                 ForEach(standardOptions.prefix(3)) { option in
                   Button {
-                    answered += 1
-                    model.answerer.permission(perm.requestId, option)
+                    answer(perm, option, subject)
                   } label: {
                     Text(verbatim: workOptionLabel(option))
                   }
@@ -815,8 +820,7 @@ struct BotWorkRequestCard: View {
             }
             if let botMcpOption {
               Button {
-                answered += 1
-                model.answerer.permission(perm.requestId, botMcpOption)
+                answer(perm, botMcpOption, subject)
               } label: {
                 Label("Always allow for this Bot", image: .bot)
                   .frame(maxWidth: .infinity)
@@ -854,12 +858,24 @@ struct BotWorkRequestCard: View {
         .strokeBorder(entry.waits ? Palette.attRing : Palette.line, lineWidth: 0.7)
     }
     .sensoryFeedback(.success, trigger: answered)
+    .confirmsMissing($confirming)
+  }
+
+  private func answer(_ permission: PendingPermission, _ option: PendingPermission.Option, _ subject: AskedSubject) {
+    let send = {
+      answered += 1
+      model.answerer.permission(permission.requestId, option)
+    }
+    guard subject.isMissing, option.kind.allows else { return send() }
+    confirming = RequestAnswer(
+      id: option.id, title: Text(verbatim: workOptionLabel(option)), icon: .check, role: .main, missing: subject,
+      action: send)
   }
 
   private func workOptionLabel(_ option: PendingPermission.Option) -> String {
     if option.id == kettuAllowBotMcpOptionId { return String(localized: "Always allow for this Bot") }
     if option.id == kettuAllowSessionOptionId { return String(localized: "Always allow in this session") }
-    return option.name
+    return VisibleText.marked(option.name)
   }
 }
 
@@ -1016,8 +1032,11 @@ struct BotWorkReadOnlyPermissionCard: View {
               .font(Typography.scaled(13.5, .semibold, relativeTo: .footnote))
               .foregroundStyle(Palette.ink)
           }
-          if !tool.title.isEmpty {
-            Text(verbatim: tool.title)
+          let asked =
+            tool.permission == nil
+            ? tool.title : tool.toolKind == .execute ? AskedSubject(tool).line : tool.askedLine(folder: nil)
+          if !asked.isEmpty {
+            Text(verbatim: asked)
               .font(Typography.scaled(12, relativeTo: .caption))
               .foregroundStyle(Palette.ink3)
               .lineLimit(2)

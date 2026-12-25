@@ -165,7 +165,10 @@ struct BotTasksView: View {
       }
       .buttonStyle(.plain)
       if let ask, let session = target.chatSessionId {
-        answers(ask, asks.answerer(host, session, entryId: target.entryId))
+        let whole = ask.isWholeInHeadline(folder: request.projectPath)
+        answers(ask, asks.answerer(host, session, entryId: target.entryId), allows: whole) {
+          openChat(target.chatId)
+        }
         if let failure = asks.failure(host, session, entryId: target.entryId) {
           Text(verbatim: failure).foregroundStyle(Palette.danger)
         }
@@ -182,8 +185,12 @@ struct BotTasksView: View {
   }
 
   /// Deny, then what allows, then the rest; the answers of the chat's own request.
-  @ViewBuilder private func answers(_ ask: OpenRequest, _ answerer: RequestAnswerer) -> some View {
-    let all = ask.answers(answerer)
+  /// Where the card does not show all it would allow, only Deny is here, with the way to the chat
+  /// that does.
+  @ViewBuilder private func answers(
+    _ ask: OpenRequest, _ answerer: RequestAnswerer, allows: Bool = true, review: @escaping () -> Void = {}
+  ) -> some View {
+    let all = ask.answers(answerer).filter { allows || $0.role == .decline }
     let order =
       all.filter { $0.role == .decline } + all.filter { $0.role == .main }
       + all.filter { $0.role != .decline && $0.role != .main }
@@ -191,6 +198,9 @@ struct BotTasksView: View {
       ForEach(order) { answer in
         Button(action: answer.action) { answer.title }
           .buttonStyle(BotAnswerStyle(role: answer.role))
+      }
+      if !allows {
+        Button("Review", action: review).buttonStyle(.secondary(.small))
       }
     }
     .disabled(!online)
@@ -239,7 +249,7 @@ struct BotTasksView: View {
       BotRowTile(raised: true) { Image(icon: .reply).font(Typography.icon(17)) }
     } content: {
       waitTitle(wait.chatTitle.isEmpty ? String(localized: "Group reply") : wait.chatTitle)
-      Text("A reply waits for your OK · \(BotV2Labels.relativeTime(wait.createdAt))")
+      Text("A reply waits for your OK · \(BotV2Labels.relativeTime(host.clock.local(wait.createdAt)))")
       Button("Review") { openChat(wait.chatId) }
         .buttonStyle(.secondary(.small))
         .padding(.top, 5)
@@ -257,7 +267,7 @@ struct BotTasksView: View {
   /// A request lets go of its place after half an hour without an answer.
   private func minutesLeft(_ request: BotRequest) -> Int? {
     guard request.status == .waitingUser, let since = request.askedAt ?? request.waitingUserSince else { return nil }
-    let left = 30 - (Date.now.timeIntervalSince1970 - since / 1000) / 60
+    let left = 30 - (host.clock.hostMs() - since) / 1000 / 60
     return left > 0 ? Int(left.rounded(.up)) : nil
   }
 
@@ -318,7 +328,7 @@ struct BotTasksView: View {
   private func workingLine(_ request: BotRequest) -> String {
     var parts = [String(localized: "Working")]
     if let since = request.startedAt {
-      let minutes = Int((Date.now.timeIntervalSince1970 - since / 1000) / 60)
+      let minutes = Int((host.clock.hostMs() - since) / 1000 / 60)
       if minutes > 0 { parts = [String(localized: "Working · \(BotV2Labels.durationText(Double(minutes) * 60_000))")] }
     }
     parts.append(request.place(bot: bot, home: host))
@@ -340,7 +350,9 @@ struct BotTasksView: View {
     } lines: {
       HStack(spacing: 6) {
         DotMatrix(phase: .chase, size: 11, tint: Palette.fox)
-        Text("With \(other?.name ?? handoff.toBotId) · \(BotV2Labels.relativeTime(handoff.createdAt))").lineLimit(1)
+        Text(
+          "With \(other?.name ?? handoff.toBotId) · \(BotV2Labels.relativeTime(host.clock.local(handoff.createdAt)))"
+        ).lineLimit(1)
       }
     }
     .botRow()
@@ -427,7 +439,7 @@ struct BotTasksView: View {
     let away = String(localized: "\(request.targetHostName) is offline")
     guard let since = request.waitingSince else { return away }
     // Waiting work is let go of after a day.
-    let hours = 24 - (Date.now.timeIntervalSince1970 - since / 1000) / 3600
+    let hours = 24 - (host.clock.hostMs() - since) / 1000 / 3600
     return hours > 0 ? "\(away) · \(String(localized: "\(Int(hours.rounded(.up))) h left"))" : away
   }
 
@@ -616,23 +628,13 @@ private struct BotNotDoneStatusDot: View {
 }
 
 @MainActor
-private func botChatDisplayTitle(_ chat: BotChat, host: HostModel) -> String {
-  if let chTitle = chat.channel?.chatTitle, !chTitle.isEmpty { return chTitle }
-  if !chat.title.isEmpty { return chat.title }
-  if let sid = chat.sessionId, let summaryTitle = host.summary(sid)?.title, !summaryTitle.isEmpty {
-    return summaryTitle
-  }
-  return chat.kind == .main ? String(localized: "Main chat") : String(localized: "New chat")
-}
-
-@MainActor
 func resolveDoneChatOrigin(for req: BotRequest, bot: BotView, host: HostModel) -> (id: String, title: String) {
   let source = req.source
   if source.kind == .channel {
     if let chat = bot.allChats.first(where: {
       $0.channel?.channelKey == source.channelKey && $0.channel?.chatId == source.chatId
     }) {
-      return (chat.id, botChatDisplayTitle(chat, host: host))
+      return (chat.id, BotDisplay.chatTitle(chat, bot: bot, on: host))
     }
     let title = source.channelTitle?.isEmpty == false ? source.channelTitle! : String(localized: "Channel")
     return ("channel:\(source.channelKey ?? title)", title)
@@ -650,10 +652,10 @@ func resolveDoneChatOrigin(for req: BotRequest, bot: BotView, host: HostModel) -
     return ("mention", String(localized: "Mentioned"))
   }
   if let sid = source.sessionId, let chat = bot.chat(forSessionId: sid) {
-    return (chat.id, botChatDisplayTitle(chat, host: host))
+    return (chat.id, BotDisplay.chatTitle(chat, bot: bot, on: host))
   }
   if let def = bot.defaultChat {
-    return (def.id, botChatDisplayTitle(def, host: host))
+    return (def.id, BotDisplay.chatTitle(def, bot: bot, on: host))
   }
   return ("main", String(localized: "Main chat"))
 }
@@ -841,7 +843,7 @@ struct BotTaskDetailView: View {
           }
 
           Section("Progress") {
-            BotTaskProgressTimeline(request: req)
+            BotTaskProgressTimeline(request: req, clock: host.clock)
               .padding(.vertical, 4)
           }
 
@@ -1050,6 +1052,7 @@ struct BotTaskDetailView: View {
 /// 5-step Desktop Progress timeline (`Received → Worktree → Work → Self-check → Deliver`).
 private struct BotTaskProgressTimeline: View {
   let request: BotRequest
+  let clock: HostClock
 
   private enum StepState {
     case done, active, failed, pending
@@ -1096,9 +1099,11 @@ private struct BotTaskProgressTimeline: View {
 
     let deliveryState: StepState =
       if let d = request.delivery {
-        if d.steps.contains(where: { $0.state == .failed }) {
+        if d.isPassed {
+          .done
+        } else if d.steps.contains(where: { $0.state == .failed }) {
           .failed
-        } else if d.steps.contains(where: { $0.state == .running }) || d.awaitsChoice || d.isUnfinished {
+        } else if d.steps.contains(where: { $0.state == .running }) || d.waits {
           .active
         } else if request.status == .delivered
           && (d.choice != nil || d.empty == true || d.steps.allSatisfy { $0.state == .done })
@@ -1123,7 +1128,7 @@ private struct BotTaskProgressTimeline: View {
     return [
       Step(
         id: "received", title: "Received",
-        detail: request.createdAt > 0 ? BotV2Labels.relativeTime(request.createdAt) : nil,
+        detail: request.createdAt > 0 ? BotV2Labels.relativeTime(clock.local(request.createdAt)) : nil,
         state: receivedState
       ),
       Step(
@@ -1352,6 +1357,10 @@ struct BotDeliveryDetailBlock: View {
         Text("Worktree cleaned up.")
           .font(Typography.scaled(12.5, relativeTo: .caption))
           .foregroundStyle(Palette.ink3)
+      } else if delivery.isPassed {
+        Text("Continued in chat")
+          .font(Typography.scaled(12.5, relativeTo: .caption))
+          .foregroundStyle(Palette.ink3)
       } else if delivery.isUnfinished {
         VStack(alignment: .leading, spacing: 8) {
           Text("Turn ended with delivery steps left unfinished.")
@@ -1382,7 +1391,7 @@ struct BotDeliveryDetailBlock: View {
         Button("Hold before merging") { onAction(.hold) }
           .buttonStyle(.secondary(.regular, fill: true))
           .disabled(busy || disabled)
-      } else if delivery.held == true {
+      } else if delivery.isHeld {
         HStack(spacing: 8) {
           Text("Held before merging")
             .font(Typography.scaled(12.5, .medium, relativeTo: .caption))

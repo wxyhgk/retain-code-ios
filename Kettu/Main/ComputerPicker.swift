@@ -152,6 +152,8 @@ struct ComputerDrawer: View {
   @Environment(AppModel.self) private var app
   @Environment(\.putAway) private var putAway
   @State private var pulledUp = false
+  @State private var draggingHost: String?
+  @State private var pressedHost: String?
 
   private var several: Bool { app.hosts.count > 1 }
   /// More than the rows of a half-tall drawer hold.
@@ -191,11 +193,72 @@ struct ComputerDrawer: View {
                 Palette.line.frame(height: 0.5).padding(.leading, 48)
               }
               ZStack(alignment: .topTrailing) {
-                choice(host.id, on: several && picked == host.id) {
+                if several {
                   ComputerDrawerRow(
-                    host: host, needs: waiting[host.id] ?? 0, on: several && picked == host.id, full: full)
+                    host: host, needs: waiting[host.id] ?? 0, on: picked == host.id, full: full
+                  )
+                  .background(pressedHost == host.id ? Palette.hover : .clear)
+                  .opacity(draggingHost == host.id ? 0.5 : 1)
+                  .contentShape(Rectangle())
+                  .overlay {
+                    DirectDragReorder(
+                      scope: "drawer.computer",
+                      id: host.id,
+                      enabled: true,
+                      cornerRadius: 16,
+                      onPressChange: { pressed in
+                        if pressed {
+                          pressedHost = host.id
+                        } else if pressedHost == host.id {
+                          pressedHost = nil
+                        }
+                      },
+                      onDragging: { active in
+                        withAnimation(.snappy(duration: 0.2)) {
+                          if active {
+                            draggingHost = host.id
+                          } else if draggingHost == host.id {
+                            draggingHost = nil
+                          }
+                        }
+                      },
+                      onTap: {
+                        putAway()
+                        app.pickComputer(host.id)
+                      },
+                      contextMenu: { drawerOrderMenu(host) }
+                    ) { source in
+                      withAnimation(.snappy(duration: 0.2)) {
+                        app.moveHost(source, to: host.id)
+                      }
+                    }
+                  }
+                  .accessibilityAddTraits(picked == host.id ? [.isButton, .isSelected] : .isButton)
+                  .accessibilityAction {
+                    putAway()
+                    app.pickComputer(host.id)
+                  }
+                  .accessibilityActions {
+                    if let index = app.hosts.firstIndex(where: { $0.id == host.id }) {
+                      if index > 0 {
+                        Button("Move up") {
+                          withAnimation(.snappy) { app.moveHosts(from: IndexSet(integer: index), to: index - 1) }
+                        }
+                      }
+                      if index < app.hosts.count - 1 {
+                        Button("Move down") {
+                          withAnimation(.snappy) { app.moveHosts(from: IndexSet(integer: index), to: index + 2) }
+                        }
+                      }
+                    }
+                  }
+                } else {
+                  choice(host.id, on: false) {
+                    ComputerDrawerRow(
+                      host: host, needs: waiting[host.id] ?? 0, on: false, full: full)
+                  }
+                  .contextMenu { order(host) }
                 }
-                .contextMenu { order(host) }
                 PopButton(items: { places(on: host) }) {
                   Image(icon: .more).font(Typography.icon(18)).foregroundStyle(Palette.ink3)
                     .frame(width: 44, height: 40).contentShape(Rectangle())
@@ -206,8 +269,13 @@ struct ComputerDrawer: View {
               }
             }
           }
-          if several && !many { manage }
-          if !several {
+          if several {
+            Text("Hold and drag to set the order they appear in.")
+              .font(Typography.facts).foregroundStyle(Palette.ink3)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.horizontal, 16)
+            if !many { manage }
+          } else {
             Text("Add another computer to see its sessions here too.")
               .font(Typography.facts).foregroundStyle(Palette.ink3)
               .frame(maxWidth: .infinity, alignment: .leading)
@@ -235,13 +303,13 @@ struct ComputerDrawer: View {
       }
     }
     .animation(.snappy, value: full)
-    .drawerHeight(size(hosts), pulledUp: $pulledUp)
+    .drawerHeight(size(hosts), pulledUp: $pulledUp, dragLocked: draggingHost != nil)
   }
 
   /// Half shows every computer's meters, or as many as fit; pulled up it says more about each.
   private func size(_ hosts: [HostModel]) -> DrawerHeight {
     guard several else { return .fit }
-    let bottom: CGFloat = 46
+    let bottom: CGFloat = many ? 46 : 70
     if many {
       let lines = CGFloat((hosts.count + Self.columns) / Self.columns)
       return .half(72 + lines * 98 + 26 + Self.manageHeight + bottom, tall: 2000)
@@ -367,6 +435,33 @@ struct ComputerDrawer: View {
     } label: {
       Label("Open \(host.displayName)", image: .laptop)
     }
+  }
+
+  private func drawerOrderMenu(_ host: HostModel) -> UIMenu {
+    var actions: [UIMenuElement] = []
+    if let index = app.hosts.firstIndex(where: { $0.id == host.id }) {
+      var orderActions: [UIAction] = []
+      if index > 0 {
+        orderActions.append(
+          UIAction(title: String(localized: "Move up"), image: UIImage(resource: .arrowUp)) { _ in
+            withAnimation(.snappy) { app.moveHosts(from: IndexSet(integer: index), to: index - 1) }
+          })
+      }
+      if index < app.hosts.count - 1 {
+        orderActions.append(
+          UIAction(title: String(localized: "Move down"), image: UIImage(resource: .arrowDown)) { _ in
+            withAnimation(.snappy) { app.moveHosts(from: IndexSet(integer: index), to: index + 2) }
+          })
+      }
+      if !orderActions.isEmpty {
+        actions.append(UIMenu(options: .displayInline, children: orderActions))
+      }
+    }
+    actions.append(
+      UIAction(title: String(localized: "Open \(host.displayName)"), image: UIImage(resource: .laptop)) { _ in
+        go(to: .host(host.id))
+      })
+    return UIMenu(children: actions)
   }
 
   private func go(to route: AppRoute) {

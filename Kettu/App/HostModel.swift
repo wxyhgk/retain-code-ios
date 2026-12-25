@@ -9,6 +9,11 @@ final class HostModel: Identifiable {
   /// The host as the lists show it, its name, system and version as it last said.
   private(set) var info: HostInfo
   let client: HostClient
+  /// How far this device's clock is from the host's, for the times that run since one it sent.
+  var clock: HostClock { client.clock }
+  /// The sessions the host's clock was asked of since it connected.
+  @ObservationIgnored private var clockAsked: Set<String> = []
+  @ObservationIgnored private var clockReading: Task<Void, Never>?
   /// The connection to a real host, which follows the app into the background and back.
   let remote: RemoteChannel?
   private(set) var state: ConnectionState = .connecting
@@ -17,6 +22,8 @@ final class HostModel: Identifiable {
   private(set) var reach: HostReach?
   /// The next round after one that reached the host by no route, until it connects.
   private(set) var nextTry: (attempt: Int, until: Date)?
+  /// Whether Home still waits for its first lists.
+  private(set) var arrival = HostArrival()
   /// What the host offers beyond the base protocol, from its latest welcome.
   private(set) var features: Set<String> = []
   /// Whether the host lets this device use its terminal, as its owner set it.
@@ -42,6 +49,8 @@ final class HostModel: Identifiable {
   @ObservationIgnored private let summaryById = ObservedByKey<String, SessionSummary>()
   /// The host's workflow tasks; empty on a host from before them.
   private(set) var tasks: [String: TaskSummary] = [:]
+  /// What the threads of the sub-sessions on screen say, kept so a row that comes back shows it at once.
+  let subSessionDetails = SubSessionDetails()
   /// The host's Bots, dispatch requests, and installed plugin Bot channels; empty on older hosts.
   private(set) var bots: [BotView] = []
   /// Each Bot observed on its own so views reading `bot(_:)` redraw only when that Bot changes.
@@ -54,6 +63,10 @@ final class HostModel: Identifiable {
   @ObservationIgnored private let botRequestById = ObservedByKey<String, BotRequest>()
   @ObservationIgnored private let botRequestBySession = ObservedByKey<String, BotRequest>()
   private(set) var botChannels: [BotChannelView] = []
+  /// Bots pinned on this host (`BotGroupsState.pins`), kept beside the Bots' definitions.
+  private(set) var botPins: [String: BotPin] = [:]
+  /// True when the host advertises global sidebar pin support (`NoProject.sidebarPins == true`).
+  var supportsSidebarPins: Bool { noProject?.supportsSidebarPins == true }
   /// 按 Bot ID 索引的外部会话待确认记忆提议缓存。
   private(set) var botMemoryProposals: [String: [BotMemoryProposal]] = [:]
   /// 跨机目标主机与托管项目快照缓存（来自 `bots.listTargets`）。
@@ -81,6 +94,8 @@ final class HostModel: Identifiable {
   /// The requests Home's parents hold, as a scalar the notifications' tidying follows without
   /// reading every summary.
   private(set) var cachedNeedsYouCount = 0
+  /// Moves on whenever the requests its sessions wait with may be others, so they are read again.
+  private(set) var requestRounds = RequestRounds()
   /// 等待权限审批的可见会话数，供会话返回键徽标读取而不订阅整个 summaries 字典。
   private(set) var cachedPermissionCount = 0
   /// 按项目维度统计的等待权限审批可见会话数（nil 表示无项目），供项目页返回键角标扣减本页计数。
@@ -182,6 +197,9 @@ final class HostModel: Identifiable {
   @ObservationIgnored private(set) var deviceCache: DeviceCache?
   /// Where its sessions' drafts are kept; nil once the host is removed, like the cache.
   @ObservationIgnored private var drafts: DraftStore?
+  /// Notes written for tasks' waiting steps, and the steps whose answer is on its way.
+  var taskDrafts: [String: String] = [:]
+  var taskSends: Set<String> = []
   /// The lists went stale only because the connection dropped, so a resumed session makes them
   /// live again.
   @ObservationIgnored private var listsDropped = false
@@ -245,10 +263,27 @@ final class HostModel: Identifiable {
     }
   }
 
+  /// The requests of `sessionId`, or of every session, may be others than those read before.
+  func requestsMayDiffer(_ sessionId: String? = nil) { cache.requestsMayDiffer(sessionId) }
+
   private static func publish(
     _ next: [String: BotRequest], before: [String: BotRequest], into slots: ObservedByKey<String, BotRequest>
   ) {
     for id in Set(before.keys).union(next.keys) where before[id] != next[id] { slots[id] = next[id] }
+  }
+
+  /// Reads the host's clock from a running session when nothing opened since it connected said it,
+  /// as while only the lists show. A host whose lists do not say how sessions run has its running
+  /// ones read anyway, by `RunLines`.
+  private func readClock() {
+    guard clockReading == nil, state.isConnected, reportsRunState, !clock.isFresh,
+      let running = summaries.values.first(where: { $0.status.isRunning && !clockAsked.contains($0.id) })
+    else { return }
+    clockAsked.insert(running.id)
+    clockReading = Task {
+      try? await client.readClock(running.id)
+      clockReading = nil
+    }
   }
 
   /// Copies each list that changed out of the cache, and hands each open session its own summary.
@@ -269,6 +304,7 @@ final class HostModel: Identifiable {
       if !touched.isEmpty {
         for model in sessionModels.values { model.summaryChanged(summaries[model.id]) }
         countPermissions(touched, before: before, whole: moved)
+        readClock()
       }
     }
     if tasks != cache.tasks {
@@ -295,6 +331,7 @@ final class HostModel: Identifiable {
         ThreadRefs.workBySession(nextBotRequests), before: ThreadRefs.workBySession(before), into: botRequestBySession)
     }
     if botChannels != cache.botChannels { botChannels = cache.botChannels }
+    if botPins != cache.botPins { botPins = cache.botPins }
     if botMemoryProposals != cache.botMemoryProposals { botMemoryProposals = cache.botMemoryProposals }
     if projects != cache.projects {
       projects = cache.projects
@@ -305,6 +342,7 @@ final class HostModel: Identifiable {
     } else if !touched.isEmpty {
       buildHomeParents(of: touched)
     }
+    if requestRounds != cache.requestRounds { requestRounds = cache.requestRounds }
     if noProject != cache.noProject { noProject = cache.noProject }
     if agents != cache.agents { agents = cache.agents }
     if agentOptions != cache.agentOptions { agentOptions = cache.agentOptions }
@@ -779,6 +817,8 @@ final class HostModel: Identifiable {
       return
     case .retryTransport:
       guard let remote else { return }
+      // A channel the host closed for good makes no more rounds.
+      if closing?.reconnects ?? true { arrival.retried() }
       Task { await remote.retry() }
     case .reconnectTransport:
       guard let remote else { return }
@@ -922,6 +962,23 @@ final class HostModel: Identifiable {
     }
   }
 
+  /// Reorders pinned projects at once here and then on the host; a refusal puts back the previous
+  /// order without clobbering concurrent pin or capability fields on `noProject`.
+  func setPinnedProjectOrder(_ order: [String]) {
+    let previousOrder = cache.noProject?.pinnedProjectOrder
+    guard cache.setPinnedProjectOrder(order) else { return }
+    Task {
+      do {
+        try await client.setPinnedProjectOrder(order)
+      } catch {
+        actionError = words(for: error)
+        cache.restorePinnedProjectOrder(previousOrder, ifOrder: order)
+        HomeBoard.refreshNow()
+      }
+      saveLists()
+    }
+  }
+
   /// Updates a project's custom icon (or resets it to the default folder when `icon` is `nil`) on
   /// the host and refreshes the local cache immediately.
   @discardableResult
@@ -995,7 +1052,99 @@ final class HostModel: Identifiable {
     }
   }
 
-  func pin(_ id: String, _ pinned: Bool) { run { try await self.client.pin(id, pinned: pinned) } }
+  /// Optimistically pins or unpins a session, rolling back with an error alert if the host refuses.
+  func pinSession(_ id: String, to scope: PinScope?, failed: @escaping () -> Void = {}) {
+    let appliedAt = scope != nil ? clock.hostMs() : nil
+    let previous = cache.setSessionPin(id, pinnedAt: appliedAt, pinScope: scope)
+    let supportsSidebar = supportsSidebarPins
+    Task {
+      do {
+        try await client.pin(id, pinned: scope != nil, scope: scope, sidebarPins: supportsSidebar)
+        saveLists()
+      } catch {
+        if let previous {
+          withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.28)) {
+            cache.restoreSessionPin(id, previous: previous, ifTimestamp: appliedAt)
+            HomeBoard.refreshNow()
+          }
+        }
+        actionError = words(for: error)
+        failed()
+      }
+    }
+  }
+
+  /// Optimistically pins or unpins a workflow task, rolling back with an error alert if the host refuses.
+  func pinTask(_ id: String, to scope: PinScope?, failed: @escaping () -> Void = {}) {
+    let appliedAt = scope != nil ? clock.hostMs() : nil
+    let previous = cache.setTaskPin(id, pinnedAt: appliedAt, pinScope: scope)
+    let supportsSidebar = supportsSidebarPins
+    Task {
+      do {
+        let updated = try await client.updateTask(
+          id, pinned: scope != nil, pinScope: scope, sidebarPins: supportsSidebar)
+        cache.apply(.taskChanged(updated.summary))
+        saveLists()
+      } catch {
+        if let previous {
+          withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.28)) {
+            cache.restoreTaskPin(id, previous: previous, ifTimestamp: appliedAt)
+            HomeBoard.refreshNow()
+          }
+        }
+        actionError = words(for: error)
+        failed()
+      }
+    }
+  }
+
+  /// Optimistically pins or unpins a project (or No project when `path == nil`), rolling back on refusal.
+  func pinProject(_ path: String?, to scope: PinScope?, failed: @escaping () -> Void = {}) {
+    let appliedAt = scope != nil ? clock.hostMs() : nil
+    let previous = cache.setProjectPin(path, pinnedAt: appliedAt, pinScope: scope)
+    let supportsSidebar = supportsSidebarPins
+    Task {
+      do {
+        try await client.pinProject(path, pinned: scope != nil, scope: scope, sidebarPins: supportsSidebar)
+        saveLists()
+      } catch {
+        if let previous {
+          withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.28)) {
+            cache.restoreProjectPin(path, previous: previous, ifTimestamp: appliedAt)
+            HomeBoard.refreshNow()
+          }
+        }
+        actionError = words(for: error)
+        failed()
+      }
+    }
+  }
+
+  /// Optimistically pins or unpins a Bot (`bots.pin`), rolling back on refusal.
+  /// Never calls `bots.pin` on a host without `sidebarPins`.
+  func pinBot(_ botId: String, to scope: PinScope?, failed: @escaping () -> Void = {}) {
+    guard supportsSidebarPins else {
+      failed()
+      return
+    }
+    let appliedAt = scope != nil ? clock.hostMs() : nil
+    let nextPin = appliedAt.map { BotPin(pinnedAt: $0, pinScope: scope == .sidebar ? .sidebar : nil) }
+    let previous = cache.setBotPin(botId, pin: nextPin)
+    Task {
+      do {
+        try await client.pinBot(botId, pinned: scope != nil, scope: scope, sidebarPins: true)
+        saveLists()
+      } catch {
+        withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.28)) {
+          cache.restoreBotPin(botId, previous: previous, ifTimestamp: appliedAt)
+          HomeBoard.refreshNow()
+        }
+        actionError = words(for: error)
+        failed()
+      }
+    }
+  }
+
   /// Archives a session, its row leaving the lists at once; a failure brings it back and calls `failed`.
   func archive(_ id: String, subSessions: Bool = true, failed: @escaping () -> Void = {}) {
     let at = Date.now.timeIntervalSince1970 * 1000
@@ -1011,7 +1160,61 @@ final class HostModel: Identifiable {
       }
     }
   }
-  func unarchive(_ id: String) { run { try await self.client.unarchive(id) } }
+
+  /// Unarchives a session, and when `restorePin` is given restores the pin it carried before archiving.
+  func unarchive(_ id: String, restorePin: PinScope? = nil) {
+    let supportsSidebar = supportsSidebarPins
+    let scratch = summary(id)?.scratch ?? false
+    run {
+      try await self.client.unarchive(id)
+      guard let restorePin else { return }
+      if restorePin == .sidebar && !supportsSidebar { return }
+      let scope: PinScope? = (scratch && restorePin == .project && !supportsSidebar) ? .global : restorePin
+      try await self.client.pin(id, pinned: true, scope: scope, sidebarPins: supportsSidebar)
+    }
+  }
+
+  /// Archives a workflow task optimistically (clearing any pin) and rolls back on failure.
+  func archiveTask(_ id: String, failed: @escaping () -> Void = {}) {
+    let at = Date.now.timeIntervalSince1970 * 1000
+    let previous = cache.setTaskArchived(id, archivedAt: at)
+    Task {
+      do {
+        let updated = try await client.updateTask(id, archived: true)
+        cache.apply(.taskChanged(updated.summary))
+        saveLists()
+      } catch {
+        if let previous {
+          cache.apply(.taskChanged(previous))
+          HomeBoard.refreshNow()
+        }
+        actionError = words(for: error)
+        failed()
+      }
+    }
+  }
+
+  /// Unarchives a workflow task and restores its previous pin place when given.
+  func unarchiveTask(_ id: String, restorePin: PinScope? = nil) {
+    let supportsSidebar = supportsSidebarPins
+    run {
+      let restored = try await self.client.updateTask(id, archived: false)
+      self.cache.apply(.taskChanged(restored.summary))
+      guard let restorePin else {
+        self.saveLists()
+        return
+      }
+      if restorePin == .sidebar && !supportsSidebar {
+        self.saveLists()
+        return
+      }
+      let scope: PinScope? = supportsSidebar ? restorePin : (restorePin == .project ? nil : .global)
+      let pinned = try await self.client.updateTask(
+        id, pinned: true, pinScope: scope, sidebarPins: supportsSidebar)
+      self.cache.apply(.taskChanged(pinned.summary))
+      self.saveLists()
+    }
+  }
   /// 立即乐观删除会话及其后代会话（详情页等非列表场景使用）；若主机删除失败则自动恢复。
   func delete(_ id: String) {
     let at = Date.now.timeIntervalSince1970 * 1000
@@ -1158,10 +1361,12 @@ final class HostModel: Identifiable {
     let startedAtEpoch = cache.botMutationEpoch
     async let listTask = try? client.bots()
     async let targetsTask = try? client.botTargets()
+    let groupsTask: BotGroupsState? = supportsSidebarPins ? (try? await client.botGroups()) : nil
     if let list = await listTask {
       invalidateChangedBotAvatars(incoming: list)
       cache.load(bots: list, startedAtEpoch: startedAtEpoch)
       gaps[.bots] = nil
+      if let groupsTask { cache.load(botPins: groupsTask.pins) }
       saveLists()
     }
     if let targets = await targetsTask, !targets.isEmpty || botTargets.isEmpty {
@@ -1819,7 +2024,7 @@ final class HostModel: Identifiable {
   }
 
   private func invalidateChangedBotAvatars(incoming list: BotList) {
-    let incomingById = Dictionary(uniqueKeysWithValues: list.bots.map { ($0.id, $0) })
+    let incomingById = Dictionary(list.bots.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     for (botId, previous) in cache.bots {
       if let next = incomingById[botId] {
         invalidateBotAvatarIfChanged(previous: previous, incoming: next)
@@ -1859,7 +2064,7 @@ final class HostModel: Identifiable {
       }
       let bytes = asset.data
       return await Task.detached(priority: .userInitiated) {
-        UIImage(data: bytes)?.preparingForDisplay()
+        AvatarBitmap.picture(bytes)
       }.value
     }
     botAvatarTasks[key] = task
@@ -1939,6 +2144,7 @@ final class HostModel: Identifiable {
         daemonBackfillTask = nil
       }
       self.state = connectionRecovery.displayedState
+      arrival.stateChanged(state)
       createdAdmin?.connectionChanged(connected: state == .connected)
       terminalFeed?.yield(.state(state))
       deviceFeed?.yield(.state(state))
@@ -1946,6 +2152,9 @@ final class HostModel: Identifiable {
       if state == .connected {
         closing = nil
         nextTry = nil
+        clock.reconnected()
+        clockAsked = []
+        requestsMayDiffer()
         daemonBackfillLimitHit = false
         followers.values.forEach { $0.yield(resuming ? .resumed : .connected) }
         references.connected()
@@ -1988,6 +2197,7 @@ final class HostModel: Identifiable {
       self.reach = reach
     case .waiting(let attempt, let until):
       nextTry = (attempt, until)
+      arrival.roundMissed()
     case .resumed:
       resumed()
       terminalFeed?.yield(.resumed)
@@ -2006,8 +2216,11 @@ final class HostModel: Identifiable {
       terminalFeed?.yield(.terminal(allowed: allowed))
     case .terminalsRestarted(let ids):
       terminalFeed?.yield(.terminalsRestarted(ids))
+    case .answered(let mark):
+      terminalFeed?.yield(.answered(mark))
     case .closing(let reason):
       closing = reason
+      arrival.roundMissed()
       cache.closed(reason)
       if reason == .otherAccount {
         cache.resetSessionsRevision()
@@ -2336,6 +2549,10 @@ final class HostModel: Identifiable {
     if let targets { botTargets = targets }
     if let cloud { setCloudEnabled(cloud) }
     if let noProject { cache.load(noProject: noProject) }
+    if cache.noProject?.supportsSidebarPins == true, let botGroups = try? await client.botGroups() {
+      guard !Task.isCancelled, connectionRecovery.isCurrentReload(generation) else { return }
+      cache.load(botPins: botGroups.pins)
+    }
     if let inbox { app?.agentInbox.applyList(hostId: id, items: inbox) }
     if let loadedProviders { providers = loadedProviders }
     if let loadedAgentProviders { agentProviders = loadedAgentProviders }
@@ -2350,6 +2567,7 @@ final class HostModel: Identifiable {
     if sessionsRead { cachedAt = nil }
     listsDropped = false
     saveLists()
+    readClock()
   }
 
   /// What a read of the `lists` left missing, in place of what was missing of them.

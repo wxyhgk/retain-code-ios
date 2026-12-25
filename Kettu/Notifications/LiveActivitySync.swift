@@ -120,6 +120,8 @@ enum LiveActivityPicker {
     now: Date
   ) -> LocalActivityDraft? {
     let nowMs = now.timeIntervalSince1970 * 1000
+    // How long ago something was, from the host's own times.
+    let hostNowMs = host.clock.hostMs(now)
     let signingId = knownHost?.signingId ?? Relay.hostId(publicKey: Data(host.id.utf8))
     let hostName = host.displayName
     let platform = host.info.system
@@ -142,6 +144,8 @@ enum LiveActivityPicker {
           "kind": "waiting",
           "count": .int(max(hostCount, globalWaitingCount)),
         ]
+        // The body keeps its English verb, which the card takes off; an alert shows this instead.
+        var asked: String?
         if showDetails {
           fields["sessionId"] = .string(latest.id)
           fields["title"] = .string(latest.shownTitle)
@@ -155,6 +159,7 @@ enum LiveActivityPicker {
           }
 
           if let ask = asks.ask(host, latest.id) {
+            if case .permission(let tool) = ask { asked = tool.askedLine(folder: latest.folder) }
             if let line = requestLine(ask, folder: latest.folder) {
               fields["body"] = .string(line)
             }
@@ -177,7 +182,7 @@ enum LiveActivityPicker {
                     fields["denyOnly"] = deny
                   }
                 }
-              } else if let perm = tool.permission, fitsInlineApproval(tool) {
+              } else if let perm = tool.permission, fitsInlineApproval(tool, folder: latest.folder) {
                 fields["requestId"] = .string(perm.requestId)
                 if requireFaceIDToAllow {
                   // Face ID approval lock hides Allow while keeping Deny available without unlocking.
@@ -219,7 +224,7 @@ enum LiveActivityPicker {
           : (isQuestion ? String(localized: "Agent question") : String(localized: "Needs approval"))
         let alertBody =
           showDetails
-          ? (fields["body"]?.stringValue
+          ? (asked ?? fields["body"]?.stringValue
             ?? (isQuestion
               ? String(localized: "A question is waiting for your choice")
               : String(localized: "A request is waiting for your confirmation")))
@@ -246,8 +251,8 @@ enum LiveActivityPicker {
       let errored = visible.filter { summary in
         guard summary.attention == .error, summary.lastTurn?.reason != .limit else { return false }
         let at = summary.lastTurn?.endedAt ?? summary.updatedAt
-        guard (nowMs - at) <= errorMaxAge * 1000 else { return false }
-        let key = "error:\(host.id):\(summary.id):\(Int(at))"
+        guard let atInt = GeometrySafety.finiteInt(at), (hostNowMs - at) <= errorMaxAge * 1000 else { return false }
+        let key = "error:\(host.id):\(summary.id):\(atInt)"
         return !dismissed.isDismissed(key, now: now)
       }
       if let picked = LiveActivitySessionPicker.pickByTimestamp(
@@ -256,7 +261,8 @@ enum LiveActivityPicker {
       {
         let latest = picked.session
         let endedAt = latest.lastTurn?.endedAt ?? latest.updatedAt
-        let dismissKey = "error:\(host.id):\(latest.id):\(Int(endedAt))"
+        let endedKey = GeometrySafety.finiteInt(endedAt).map(String.init) ?? "invalid"
+        let dismissKey = "error:\(host.id):\(latest.id):\(endedKey)"
         var fields: [String: JSONValue] = [
           "kind": "error",
           "sessionId": .string(latest.id),
@@ -315,7 +321,7 @@ enum LiveActivityPicker {
       var fields: [String: JSONValue] = [
         "kind": "running",
         "sessionId": .string(active.id),
-        "turnStartedAt": .double(started),
+        "turnStartedAt": .double(host.clock.local(started)),
         "runningCount": .int(max(running.count, globalRunningCount)),
       ]
       if showDetails {
@@ -376,7 +382,7 @@ enum LiveActivityPicker {
       return !dismissed.isDismissed(replyKey(summary, last, on: host), now: now)
     }
     if let picked = LiveActivitySessionPicker.pickByTimestamp(
-      replied.filter { (nowMs - doneAt($0)) <= endedMaxAge * 1000 },
+      replied.filter { (hostNowMs - doneAt($0)) <= endedMaxAge * 1000 },
       focusedSessionId: focusedSessionId, id: \.id, timestamp: doneAt)
     {
       return replyDraft(
@@ -390,16 +396,19 @@ enum LiveActivityPicker {
       let limitPaused = visible.filter { summary in
         guard summary.lastTurn?.reason == .limit else { return false }
         let at = summary.lastTurn?.endedAt ?? summary.updatedAt
-        guard (nowMs - at) <= limitSessionMaxAge * 1000 else { return false }
+        guard let atInt = GeometrySafety.finiteInt(at), (hostNowMs - at) <= limitSessionMaxAge * 1000 else {
+          return false
+        }
         if let resetsAt = summary.lastTurn?.limit?.resetsAt, resetsAt <= nowMs { return false }
-        let key = "limit:\(host.id):\(summary.agentId):\(Int(at))"
+        let key = "limit:\(host.id):\(summary.agentId):\(atInt)"
         return !dismissed.isDismissed(key, now: now)
       }
       if let paused = limitPaused.max(by: {
         ($0.lastTurn?.endedAt ?? $0.updatedAt) < ($1.lastTurn?.endedAt ?? $1.updatedAt)
       }) {
         let pausedAt = paused.lastTurn?.endedAt ?? paused.updatedAt
-        let dismissKey = "limit:\(host.id):\(paused.agentId):\(Int(pausedAt))"
+        let pausedKey = GeometrySafety.finiteInt(pausedAt).map(String.init) ?? "invalid"
+        let dismissKey = "limit:\(host.id):\(paused.agentId):\(pausedKey)"
         var fields: [String: JSONValue] = [
           "kind": "limit",
           "agentId": .string(paused.agentId),
@@ -458,7 +467,8 @@ enum LiveActivityPicker {
   /// alerts once and stays away when the user put it away.
   @MainActor
   private static func replyKey(_ summary: SessionSummary, _ last: LastTurn, on host: HostModel) -> String {
-    "ended:\(host.id):\(summary.id):\(Int(last.endedAt))"
+    let ended = GeometrySafety.finiteInt(last.endedAt).map(String.init) ?? "invalid"
+    return "ended:\(host.id):\(summary.id):\(ended)"
   }
 
   /// A session that replied: done, or still waiting on background tasks.
@@ -564,15 +574,10 @@ enum LiveActivityPicker {
 
   /// Aligns local inline-approval eligibility with desktop `allowOnceOption` so buttons never
   /// appear locally and vanish when background APNs takes over.
-  private static func fitsInlineApproval(_ tool: ToolEntry) -> Bool {
+  private static func fitsInlineApproval(_ tool: ToolEntry, folder: String?) -> Bool {
     switch tool.toolKind {
-    case .execute:
-      let raw = (tool.rawInput ?? tool.title).trimmingCharacters(in: .whitespacesAndNewlines)
-      return !raw.isEmpty && !raw.contains("\n") && raw.count <= 100
-    case .edit, .delete, .move:
-      return true
-    default:
-      return false
+    case .execute, .edit, .delete, .move: AskedSubject(tool, folder: folder).isWholeInLine
+    default: false
     }
   }
 
@@ -586,8 +591,9 @@ enum LiveActivityPicker {
 
   private static func requestLine(_ ask: OpenRequest, folder: String?) -> String? {
     guard case .permission(let tool) = ask else { return nil }
-    let subject = PermissionSubject.of(tool, folder: folder)
-    if tool.toolKind != .execute ? tool.locations.isEmpty : tool.rawInput == nil { return tool.title }
+    let request = AskedSubject(tool, folder: folder)
+    if request.isMissing { return request.missingWords }
+    let subject = request.line
     switch tool.toolKind {
     case .execute: return "Run \(subject)"
     case .edit: return "Edit \(subject)"

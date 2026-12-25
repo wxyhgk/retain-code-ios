@@ -217,12 +217,15 @@ final class ArtifactViewerModel {
   }
 
   /// Runs a comment change and reports a failure; the host's `artifacts.comments` brings the rest.
-  func comments(_ action: @escaping () async throws -> Void) async {
+  @discardableResult
+  func comments(_ action: @escaping () async throws -> Void) async -> Bool {
     do {
       try await action()
       await loadComments()
+      return true
     } catch {
       actionError = host.words(for: error)
+      return false
     }
   }
 
@@ -467,7 +470,7 @@ struct ArtifactViewer: View {
       .animation(reduceMotion ? .easeOut(duration: 0.15) : .snappy(duration: 0.25), value: chromeHidden)
     }
     .overlay(alignment: .topTrailing) {
-      if supportsRotationButton, !chromeHidden, !model.inTrash {
+      if supportsRotationButton, !isWorkbookSheet, !chromeHidden, !model.inTrash {
         rotationButton
           .padding(.trailing, isLandscape ? 6 : 16)
           .padding(.top, isLandscape ? 2 : 4)
@@ -510,6 +513,8 @@ struct ArtifactViewer: View {
       }
     }
     .animation(.easeOut(duration: 0.2), value: offline)
+    // No inline text input here; ignore keyboard bottom insets so bottom overlays stay at the foot.
+    .ignoresSafeArea(.keyboard, edges: .bottom)
     .allowsHitTesting(!(menuOpen && !menuHidden))
     .overlay {
       // A tap or drag outside the open menu closes it and does not reach the page.
@@ -574,13 +579,23 @@ struct ArtifactViewer: View {
     .onChange(of: openSession) { _, next in if next != nil { menuOpen = false } }
     .onDisappear { menuOpen = false }
     .drawer(item: $sheet) { sheet in
-      switch sheet {
-      case .versions: VersionsSheet(model: model)
-      case .comments:
-        CommentsSheet(model: model, page: commentPage?.page, path: commentPage?.path ?? ArtifactPaths.entry) {
-          openSession = $0
+      Group {
+        switch sheet {
+        case .versions: VersionsSheet(model: model)
+        case .comments:
+          CommentsSheet(model: model, page: commentPage?.page, path: commentPage?.path ?? ArtifactPaths.entry) {
+            openSession = $0
+          }
+        case .share: ShareSheet(model: model)
         }
-      case .share: ShareSheet(model: model)
+      }
+      .alert(
+        "Something went wrong",
+        isPresented: Binding(get: { model.actionError != nil }, set: { if !$0 { model.actionError = nil } })
+      ) {
+        Button("OK", role: .cancel) {}
+      } message: {
+        Text(model.actionError ?? "")
       }
     }
     .task {
@@ -600,7 +615,8 @@ struct ArtifactViewer: View {
     }
     .alert(
       "Something went wrong",
-      isPresented: Binding(get: { model.actionError != nil }, set: { _ in model.actionError = nil })
+      isPresented: Binding(
+        get: { sheet == nil && model.actionError != nil }, set: { if !$0 { model.actionError = nil } })
     ) {
       Button("OK", role: .cancel) {}
     } message: {
@@ -749,7 +765,9 @@ struct ArtifactViewer: View {
       case .slides(let deck):
         SlidesViewer(deck: deck, version: shown.version, files: model.handler, top: topRoom)
       case .sheet(let workbook):
-        SheetArtifactView(workbook: workbook, top: topRoom)
+        SheetArtifactView(
+          workbook: workbook, top: topRoom,
+          rotated: supportsRotationButton && !model.inTrash ? isLandscape : nil)
       case .unknownType:
         ContentUnavailableView {
           Label("This Kettu can't show it yet", image: .alert)
@@ -1068,7 +1086,7 @@ struct ArtifactViewer: View {
   private var topBars: some View {
     VStack(spacing: isLandscape ? 4 : 8) {
       if model.inTrash, let deletedAt = model.summary?.deletedAt {
-        let days = Artifacts.daysLeft(deletedAt: deletedAt, now: Date.now.timeIntervalSince1970 * 1000)
+        let days = Artifacts.daysLeft(deletedAt: deletedAt, now: host.clock.hostMs())
         StatusCapsule(lead: Text("In Recently deleted · \(days) days left"), action: Text("Restore")) {
           Task { await model.undelete() }
         }
@@ -1109,6 +1127,7 @@ struct ArtifactViewer: View {
   }
 
   /// iPhone 右上角快捷横竖屏切换按钮，系统开启竖排锁定时也能一键横屏预览宽稿。
+  /// A sheet has it at the end of its formula bar instead, which lies in the same corner.
   private var rotationButton: some View {
     Button {
       OrientationLock.toggleOrientation()

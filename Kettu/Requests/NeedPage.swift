@@ -61,6 +61,10 @@ struct NeedPage: View {
         }
       }
       .frame(maxWidth: 640)
+      // Once a card goes, the next one stands where its answers were; one that comes stands on top.
+      .holdsAnswers(
+        ofCards: inSplitLayout ? items.map { $0.answersId(app.requests.view($0)) } : [], asks: app.requests.asks
+      )
       .padding(.horizontal, 16)
       .padding(.top, inSplitLayout ? 20 : 4)
       .padding(.bottom, 40)
@@ -104,7 +108,12 @@ struct NeedPage: View {
       }
       Button("Cancel", role: .cancel) {}
     } message: { batch in
-      Text(verbatim: batch.items.map { $0.name(in: app) }.joined(separator: ", "))
+      // Every request by what it asks for, which its session's name does not say. The numbers tell
+      // that more follow where the list is cut.
+      let lines = batch.items.enumerated().map { "\($0.offset + 1). \($0.element.batchLine(app.requests.asks))" }
+        .joined(separator: "\n")
+      batch.items.count > 5
+        ? Text("Scroll to see all \(batch.items.count).\n\(lines)") : Text(verbatim: lines)
     }
     .task(id: app.hosts.map { "\($0.id):\($0.state.isConnected)" }.joined(separator: ",")) {
       await app.agentInbox.refresh(hosts: app.hosts)
@@ -283,7 +292,7 @@ private struct OverviewMessageRow: View {
       } end: {
         HStack(spacing: 7) {
           TimelineView(.periodic(from: .now, by: 30)) { context in
-            Text(verbatim: RelativeTime.short(item.createdAt, now: context.date))
+            Text(verbatim: RelativeTime.short(host?.clock.local(item.createdAt) ?? item.createdAt, now: context.date))
           }
           if item.unread {
             Circle().fill(Palette.control).frame(width: 8, height: 8).accessibilityLabel("Unread")
@@ -393,12 +402,25 @@ extension AppModel {
     if regular { open(.overview) } else { requests.sheet = true }
   }
 
+  /// Says that requests answered here were gone by then: in the drawer while it is open, and at the
+  /// bottom of the screen.
+  func sayRequestsGone(_ count: Int = 1) {
+    let note = Toast(
+      message: count > 1
+        ? String(localized: "\(count) requests were already answered or withdrawn.")
+        : String(localized: "This request was already answered or withdrawn."),
+      action: String(localized: "OK")
+    ) {}
+    requests.goneNote = note.id
+    toast = note
+  }
+
   /// Sends Allow once or Deny to several safe permissions, after one Face ID when allowing asks
   /// for it. One that fails stays and says why.
   func answerTogether(_ items: [NeedItem], allow: Bool) async {
     let asks = requests.asks
     if allow, !(await AppLock.mayAllow()) { return }
-    let sends = items.compactMap { item -> Task<Void, Never>? in
+    let sends = items.compactMap { item -> Task<Bool, Never>? in
       guard let batch = item.batchPermission(asks), let permission = batch.tool.permission else { return nil }
       let option =
         allow
@@ -416,12 +438,17 @@ extension AppModel {
             sessionId, requestId: requestId, optionId: option.id, note: nil)
           agentInbox.recordDoneBlocking(record)
         } catch let error as HostRequestError where error.answeredAlready || error.code == "not_found" {
+          item.host.requestsMayDiffer(sessionId)
+          return true
         } catch {
           asks.answerFailed(item.host, sessionId, entryId: entryId, item.host.words(for: error))
         }
+        return false
       }
     }
-    for send in sends { await send.value }
+    var gone = 0
+    for send in sends where await send.value { gone += 1 }
+    if gone > 0 { sayRequestsGone(gone) }
   }
 
   private func doneRecord(_ item: NeedItem, sessionId: String, allow: Bool) -> DoneBlockingRecord {

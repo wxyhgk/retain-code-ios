@@ -65,6 +65,7 @@ struct TabTopBar<Actions: View>: View {
     .padding(.horizontal, 16)
     .frame(maxWidth: .infinity)
     .frame(height: 52)
+    .kettuClearsWindowControls()
   }
 }
 

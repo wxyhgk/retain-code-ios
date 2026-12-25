@@ -53,9 +53,12 @@ extension View {
   }
 
   /// How tall this drawer is and its ground, on the drawer's content. `pulledUp` follows and sets
-  /// whether it stands at its tall height.
-  func drawerHeight(_ height: DrawerHeight, pulledUp: Binding<Bool>? = nil, fill: Color = Palette.desk) -> some View {
-    modifier(DrawerBody(size: height, given: pulledUp, fill: fill))
+  /// whether it stands at its tall height; `dragLocked` pauses the sheet's pull gesture while a
+  /// row inside it is being dragged to reorder.
+  func drawerHeight(
+    _ height: DrawerHeight, pulledUp: Binding<Bool>? = nil, dragLocked: Bool = false, fill: Color = Palette.desk
+  ) -> some View {
+    modifier(DrawerBody(size: height, given: pulledUp, dragLocked: dragLocked, fill: fill))
   }
 }
 
@@ -117,7 +120,8 @@ private struct DrawerStage<C: View>: View {
           .accessibilityAddTraits(.isButton)
         if out {
           if let source {
-            let place = Self.place(under: source, in: CGSize(width: width, height: whole))
+            let place = Self.place(
+              under: source, in: CGSize(width: width, height: whole), top: insets.top, keyboard: keyboard)
             content()
               .environment(
                 \.drawerStage, DrawerStageSize(height: whole - place.y - max(keyboard, 24), bottom: 0, card: true)
@@ -141,6 +145,7 @@ private struct DrawerStage<C: View>: View {
       .frame(width: width, height: whole, alignment: source == nil ? .bottom : .topLeading)
       .ignoresSafeArea()
     }
+    .revealsFocusedInputOnKeyboardChange()
     .environment(\.putAway, away)
     .popHost()
     .accessibilityAddTraits(.isModal)
@@ -170,16 +175,19 @@ private struct DrawerStage<C: View>: View {
   }
 
   private static var cardWidth: CGFloat { 384 }
+  /// What a card's title, a few fields and its button take above the keyboard.
+  private static var formRoom: CGFloat { 480 }
 
   /// A card's top left corner: under the control's leading edge, or against its trailing edge when
-  /// it would leave the window.
-  private static func place(under source: CGRect, in window: CGSize) -> CGPoint {
+  /// it would leave the window. The keyboard lifts it until a form in it has room.
+  private static func place(under source: CGRect, in window: CGSize, top: CGFloat, keyboard: CGFloat) -> CGPoint {
     var x = source.minX
     if x + cardWidth > window.width - 12 { x = source.maxX - cardWidth }
     x = min(max(12, x), max(12, window.width - cardWidth - 12))
     // A control low in the window opens its card upward from the middle instead of off its edge.
     let y = source.maxY + 8 > window.height * 0.6 ? max(24, window.height * 0.24) : source.maxY + 8
-    return CGPoint(x: x, y: y)
+    guard keyboard > 0 else { return CGPoint(x: x, y: y) }
+    return CGPoint(x: x, y: min(y, max(top + 8, window.height - keyboard - formRoom)))
   }
 
   /// The window's own bottom inset, which stays the same while the keyboard is up.
@@ -192,6 +200,7 @@ private struct DrawerStage<C: View>: View {
 private struct DrawerBody: ViewModifier {
   let size: DrawerHeight
   let given: Binding<Bool>?
+  let dragLocked: Bool
   let fill: Color
   @Environment(\.putAway) private var putAway
   @Environment(\.drawerStage) private var stage
@@ -240,7 +249,8 @@ private struct DrawerBody: ViewModifier {
       .shadow(color: .black.opacity(scheme == .dark ? 0 : stage.card ? 0.2 : 0.1), radius: 20, y: stage.card ? 8 : -4)
       .offset(y: max(0, pull))
       .contentShape(shape)
-      .gesture(drag, including: stage.card ? .subviews : .all)
+      .gesture(drag, including: (stage.card || dragLocked) ? .subviews : .all)
+      .onChange(of: dragLocked) { _, locked in if locked { pull = 0 } }
       .environment(\.drawerPulledUp, !hasMore || up)
   }
 

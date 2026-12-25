@@ -107,7 +107,7 @@ struct AppIconView: View {
       } footer: {
         FormFootnoteMark {
           Text(
-            "Kettu follows the Home Screen's dark and tinted icon styles. The plain and origami ones stay as they are.")
+            "Kettu follows the Home Screen's dark and tinted icon styles. The other icons stay as they are.")
           Text(
             "It changes on the Home Screen, in the App Switcher and on notifications at once. iOS shows a short notice."
           )
@@ -119,8 +119,8 @@ struct AppIconView: View {
     .failureAlert($failure, title: "Couldn't change the icon")
   }
 
-  private func grid(_ items: [AppIconChoice]) -> some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 20) {
+  private func grid(_ items: [AppIconChoice], columns: Int = 3) -> some View {
+    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 20) {
       ForEach(items) { cell($0) }
     }
     .formRowInsets(EdgeInsets(top: 22, leading: 12, bottom: 18, trailing: 12))

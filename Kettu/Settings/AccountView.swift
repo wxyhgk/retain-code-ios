@@ -1,7 +1,7 @@
 import KettuKit
 import SwiftUI
 
-/// The Kettu account: who it is, the plan with its two limits, every app signed in to it, and signing
+/// The Kettu account: who it is, its two limits, every app signed in to it, and signing
 /// out, switching or deleting it. The app sells nothing and links to no purchase.
 struct AccountView: View {
   @Environment(AppModel.self) private var app
@@ -9,6 +9,7 @@ struct AccountView: View {
   @State private var clients: [AccountClient]?
   @State private var failed = false
   @State private var problem: String?
+  @State private var signInFailure: SignInFailure?
   @State private var signingOutClient: AccountClient?
   @State private var confirmingSwitch = false
   @State private var switching = false
@@ -26,15 +27,10 @@ struct AccountView: View {
           ) { AccountAvatar(name: account.profile.displayName, url: account.profile.avatarURL, size: 76) }
           .formBareRow()
         }
-        if let plan = account.plan {
+        if let limits = PlanLimits(account: account) {
           Section {
-            SetRow(Text(verbatim: plan.name)) {}
-            if let limits = PlanLimits(account: account) {
-              limit(Text("Devices"), Text(limits.devicesCount), limits.devicesFraction)
-              limit(Text("Cloud storage"), Text(verbatim: limits.storageInPlanUnit), limits.storageFraction)
-            }
-          } header: {
-            Text(LocalizedStringResource("Subscription plan", defaultValue: "Plan"))
+            limit(Text("Devices"), Text(limits.devicesCount), limits.devicesFraction)
+            limit(Text("Cloud storage"), Text(verbatim: limits.storageInPlanUnit), limits.storageFraction)
           }
         }
       }
@@ -90,7 +86,9 @@ struct AccountView: View {
       await app.account.refresh()
       await load()
     }
-    .onChange(of: app.account.isSignedIn) { if !app.account.isSignedIn && !switching { dismiss() } }
+    .onChange(of: app.account.isSignedIn) {
+      if !app.account.isSignedIn && !switching && signInFailure == nil { dismiss() }
+    }
     .alert(
       signingOutClient.map { String(localized: "Sign out \($0.name)?") } ?? "",
       isPresented: Binding(get: { signingOutClient != nil }, set: { if !$0 { signingOutClient = nil } }),
@@ -133,6 +131,9 @@ struct AccountView: View {
       Button("OK", role: .cancel) {}
     } message: {
       Text(problem ?? "")
+    }
+    .signInFailureAlert($signInFailure, devicesURL: app.account.devicesURL) {
+      if !app.account.isSignedIn { dismiss() }
     }
   }
 

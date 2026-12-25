@@ -36,7 +36,9 @@ private struct AboveTabBar: ViewModifier {
   @Environment(BottomBars.self) private var bars: BottomBars?
 
   func body(content: Content) -> some View {
-    let room = app.tabRootInFront ? (bars?.height(app.section) ?? 0) + 12 : otherwise
+    let overBars = (bars?.height(app.section) ?? 0) + 12
+    // Beside a page it stands over both the list's bars and the page.
+    let room = !app.tabRootShows ? otherwise : app.nothingOpen ? overBars : max(overBars, otherwise)
     let spring: Animation =
       bars?.folding == true
       ? .spring(response: 0.42, dampingFraction: 0.76) : .spring(response: 0.3, dampingFraction: 0.74)
@@ -61,7 +63,7 @@ private struct TabRootBottom: ViewModifier {
 
 extension View {
   /// Keeps this, at the bottom of the window, right above New session's field and the request bar
-  /// while Home is in front, and `otherwise` above the bottom edge on every other page.
+  /// while Home shows, and at least `otherwise` above the bottom edge while a page is open.
   func aboveTabBar(otherwise: CGFloat) -> some View {
     modifier(AboveTabBar(otherwise: otherwise))
   }

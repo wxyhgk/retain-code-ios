@@ -124,6 +124,7 @@ struct RemoteDesktopView: View {
       }
     }
     .padding(.horizontal, 16)
+    .kettuClearsWindowControls()
   }
 
   private func moreItems() -> [PopItem] {
@@ -264,7 +265,7 @@ struct RemoteDesktopView: View {
           .transition(.move(edge: .top).combined(with: .opacity))
       }
 
-      if let notice = stream.notice {
+      if let notice = stream.notice, !stream.phase.isEnded || notice.code.staysAfterEnd {
         noticeBanner(notice)
           .transition(.move(edge: .top).combined(with: .opacity))
       }
@@ -326,8 +327,11 @@ struct RemoteDesktopView: View {
           if stream.isTakingOver {
             ProgressView().controlSize(.mini).tint(.white)
           }
-          Text(stream.controlledByAnotherDevice ? "Take over" : "Control")
-            .font(Typography.scaled(12.5, .semibold, relativeTo: .caption))
+          Text(
+            stream.controlledByAnotherDevice
+              ? "Take over" : LocalizedStringResource("Remote control: Control", defaultValue: "Control")
+          )
+          .font(Typography.scaled(12.5, .semibold, relativeTo: .caption))
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 12)
@@ -354,7 +358,7 @@ struct RemoteDesktopView: View {
       Text(verbatim: noticeText(notice))
         .font(Typography.scaled(12.5, .medium, relativeTo: .footnote))
         .foregroundStyle(.white.opacity(0.95))
-        .lineLimit(5)
+        .lineLimit(8)
         .frame(maxWidth: .infinity, alignment: .leading)
 
       Button {
@@ -482,7 +486,7 @@ struct RemoteDesktopView: View {
           .font(Typography.scaled(12, .semibold, relativeTo: .caption))
           .foregroundStyle(.white.opacity(0.9))
         guidanceRow("Join the same Wi-Fi, or a VPN to it.")
-        guidanceRow("Turn on the official relay on the computer. It comes with Pro.")
+        guidanceRow("Turn on the official relay on the computer.")
         guidanceRow("Add a relay of your own.")
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -542,21 +546,10 @@ struct RemoteDesktopView: View {
   }
 
   private var metricsLine: String? {
-    var parts: [String] = []
-    if let rtt = stream.displayRttMs {
-      parts.append(String(format: "%.0f ms", max(1, rtt.rounded())))
-    } else if let decode = stream.displayDecodeMs {
-      parts.append(String(format: "%.0f ms", max(1, decode.rounded())))
-    }
-    if let fps = stream.displayFps, fps > 0 {
-      parts.append(String(format: "%.0f fps", fps.rounded()))
-    } else if stream.phase == .connecting || stream.phase == .connectingP2p || stream.phase == .reconnectingP2p {
-      parts.append(String(localized: "Connecting…"))
-    }
-    if stream.usingJpegFallback {
-      parts.append("JPEG")
-    }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    let connecting = [.connecting, .connectingP2p, .reconnectingP2p].contains(stream.phase)
+    return RemoteDesktopMetricsLine.text(
+      ended: stream.phase.isEnded, rttMs: stream.displayRttMs, decodeMs: stream.displayDecodeMs, fps: stream.displayFps,
+      connecting: connecting ? String(localized: "Connecting…") : nil, jpeg: stream.usingJpegFallback)
   }
 
   private func routeDisplayName(_ route: RemoteDesktopRouteKind?) -> String {
@@ -669,7 +662,12 @@ struct RemoteDesktopView: View {
       )
     case .screenLocked:
       return String(localized: "\(host.displayName) is locked. Unlock it at the computer itself.")
-    case .uipiCleared, .screenSaverCleared, .screenUnlocked, .unknown:
+    case .displayWaiting:
+      return String(localized: "Waiting for this display's picture…")
+    case .unknown where !notice.isOwn:
+      return String(
+        localized: "The computer sent a notice this version of the app doesn't know yet. Update the app to see it.")
+    case .uipiCleared, .screenSaverCleared, .screenUnlocked, .displayReady, .unknown:
       return notice.message
     }
   }

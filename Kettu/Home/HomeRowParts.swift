@@ -47,7 +47,7 @@ enum HomeRowEnd: Equatable {
     }
     if let pull = node.session?.pr { return .pull(pull, unread: node.unseen) }
     if node.unseen { return .unread }
-    return node.updatedAt > 0 ? .time(RelativeTime.brief(node.updatedAt)) : .none
+    return node.updatedAt > 0 ? .time(RelativeTime.brief(node.host.clock.local(node.updatedAt))) : .none
   }
 }
 
@@ -108,8 +108,10 @@ struct HomeRowEndView: View {
 extension RelativeTime {
   /// The shortest a row can say it: "Now", "4m", "3h", "2d", then the day.
   static func brief(_ ms: Double, now: Date = .now) -> String {
+    guard ms.isFinite else { return "" }
     let date = Date(timeIntervalSince1970: ms / 1000)
     let seconds = now.timeIntervalSince(date)
+    guard seconds.isFinite else { return "" }
     if seconds < 60 { return String(localized: "Now") }
     if seconds < 3600 { return String(localized: "\(Int(seconds / 60))m") }
     if seconds < 86_400 { return String(localized: "\(Int(seconds / 3600))h") }
@@ -159,6 +161,10 @@ struct HomeComputerHeader: View {
   let first: Bool
   let waiting: Int
   let running: Int
+  /// Its state stands in a row of its own under the heading, which then folds nothing.
+  var stateBelow = false
+  /// True when the enclosing section header attaches a native `UIContextMenuInteraction`.
+  var hasHeaderContextMenu = false
   let toggle: () -> Void
   @Environment(AppModel.self) private var app
 
@@ -172,7 +178,7 @@ struct HomeComputerHeader: View {
           if folded {
             counts
             Image(icon: .chevronRight).font(Typography.icon(13)).foregroundStyle(Palette.faint).frame(width: 18)
-          } else {
+          } else if !stateBelow {
             way
           }
         }
@@ -183,7 +189,9 @@ struct HomeComputerHeader: View {
       .buttonStyle(.plain)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isHeader)
-      .accessibilityHint(folded ? Text("Double-tap to expand") : Text("Double-tap to collapse"))
+      .accessibilityHint(
+        stateBelow
+          ? Text(verbatim: "") : folded ? Text("Double-tap to expand") : Text("Double-tap to collapse"))
       if !folded, host.state.isConnected {
         PopButton(items: { HomeAdd.items(on: host, app: app, named: true) }) {
           Image(icon: .plus).font(Typography.icon(17)).foregroundStyle(Palette.ink3)
@@ -195,18 +203,22 @@ struct HomeComputerHeader: View {
       }
     }
     .padding(.horizontal, HomeSize.edge)
-    .contextMenu {
-      Button {
-        app.pickComputer(host.id)
-      } label: {
-        Label("Show only \(host.displayName)", image: .filter)
-      }
-      Button {
-        app.open(.host(host.id))
-      } label: {
-        Label("Open \(host.displayName)", image: .laptop)
-      }
-    }
+    .contextMenu(
+      hasHeaderContextMenu
+        ? nil
+        : ContextMenu {
+          Button {
+            app.pickComputer(host.id)
+          } label: {
+            Label("Show only \(host.displayName)", image: .filter)
+          }
+          Button {
+            app.open(.host(host.id))
+          } label: {
+            Label("Open \(host.displayName)", image: .laptop)
+          }
+        }
+    )
     .overlay(alignment: .top) {
       if !first { Palette.line.frame(height: 0.5).padding(.horizontal, HomeSize.edge) }
     }
@@ -244,10 +256,64 @@ struct HomeComputerHeader: View {
   }
 }
 
+/// Home's Pinned section heading: matches `HomeComputerHeader` in by-computer mode and
+/// `HomePartHeader` in flat / single-computer mode, with item count and fold state.
+struct HomePinnedHeader: View {
+  let count: Int
+  let folded: Bool
+  let byComputer: Bool
+  let waiting: Int
+  let running: Int
+  let toggle: () -> Void
+
+  var body: some View {
+    Button(action: toggle) {
+      HStack(spacing: byComputer ? 10 : 8) {
+        if byComputer {
+          Image(icon: .pin).font(Typography.icon(18)).frame(width: HomeSize.mark)
+          Text("Pinned").font(Typography.scaled(16, .semibold, relativeTo: .callout))
+        } else {
+          Text("Pinned").font(Typography.scaled(15, .medium, relativeTo: .subheadline))
+        }
+        Text(count, format: .number)
+          .font(Typography.scaled(15, relativeTo: .subheadline))
+          .monospacedDigit()
+          .foregroundStyle(Palette.faint)
+        Spacer(minLength: 8)
+        if folded {
+          HStack(spacing: 5) {
+            if waiting > 0 {
+              WaitDot(size: 9, still: true).frame(width: 18)
+              Text(waiting, format: .number)
+            }
+            if running > 0 {
+              DotMatrix(phase: .chase, size: 14, tint: Palette.attDot, live: true).frame(width: 18)
+                .padding(.leading, waiting > 0 ? 6 : 0)
+              Text(running, format: .number)
+            }
+          }
+          .font(Typography.scaled(15, relativeTo: .subheadline)).monospacedDigit().foregroundStyle(Palette.ink2)
+          .padding(.trailing, 6)
+          Image(icon: .chevronRight).font(Typography.icon(13)).foregroundStyle(Palette.faint).frame(width: 18)
+        }
+      }
+      .foregroundStyle(byComputer ? Palette.ink : Palette.ink3)
+      .frame(minHeight: byComputer ? HomeSize.row : HomeSize.part)
+      .padding(.horizontal, HomeSize.edge)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
+    .accessibilityHint(folded ? Text("Double-tap to expand") : Text("Double-tap to collapse"))
+  }
+}
+
 /// A part's heading in a list without computer headings, such as Bots or Projects, with what adds
 /// to it on the computer shown, or on one of several.
 struct HomePartHeader: View {
   let title: Text
+  var count: Int? = nil
   var hosts: [HostModel] = []
   var add: (HostModel) -> Void = { _ in }
 
@@ -255,6 +321,12 @@ struct HomePartHeader: View {
     HStack(spacing: 8) {
       title.font(Typography.scaled(15, .medium, relativeTo: .subheadline)).foregroundStyle(Palette.ink3)
         .accessibilityAddTraits(.isHeader)
+      if let count, count > 0 {
+        Text(count, format: .number)
+          .font(Typography.scaled(15, relativeTo: .subheadline))
+          .monospacedDigit()
+          .foregroundStyle(Palette.faint)
+      }
       Spacer(minLength: 8)
       if !hosts.isEmpty {
         PopButton(
@@ -324,6 +396,23 @@ struct HomeNotice: View {
     .lineLimit(1)
     .foregroundStyle(Palette.ink2)
     .homeRow()
+  }
+}
+
+/// A computer that could not be reached and whose lists this device never had: its heading, and
+/// under it how it stands, in the picker's words, with Retry.
+struct HomeMissedComputer: View {
+  let host: HostModel
+  let first: Bool
+
+  var body: some View {
+    HomeComputerHeader(host: host, folded: false, first: first, waiting: 0, running: 0, stateBelow: true) {}
+      .plainRow()
+    HomeNotice(
+      icon: .wifiOff, text: Text(verbatim: host.pickerConnection()), button: (Text("Retry"), { host.retry() }),
+      lines: 4
+    )
+    .plainRow()
   }
 }
 

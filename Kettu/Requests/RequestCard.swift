@@ -24,6 +24,7 @@ struct RequestCard: View {
   /// a publish or a problem report.
   let open: () -> Void
   @State private var answered = 0
+  @State private var gate = AskGate()
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
@@ -34,10 +35,17 @@ struct RequestCard: View {
       }
     }
     .animation(.easeOut(duration: 0.2), value: failure)
+    .holdsNewAnswers()
     .disabled(!connected)
     .sensoryFeedback(.success, trigger: answered)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Request"))
+  }
+
+  /// Opens a folded command over SSH in place of running it.
+  private func showsFirst() -> Bool {
+    if case .sshExec = request { return gate.openFirst() }
+    return false
   }
 
   @ViewBuilder private var card: some View {
@@ -55,10 +63,11 @@ struct RequestCard: View {
       }
     default:
       VStack(spacing: 14) {
-        RequestAsk(request: request, host: answerer.host, computer: computer, folder: folder, drafts: drafts)
+        RequestAsk(
+          request: request, host: answerer.host, computer: computer, folder: folder, gate: $gate, drafts: drafts)
         RequestAnswers(
-          answers: request.answers(answerer, drafts: drafts), askedEveryTime: request.asksEveryTime
-        ) { answered += 1 }
+          answers: request.answers(answerer, drafts: drafts), askedEveryTime: request.asksEveryTime,
+          given: { answered += 1 }, open: request.isMissing ? open : nil, showsFirst: showsFirst)
       }
     }
   }
@@ -89,6 +98,12 @@ extension OpenRequest {
     }
   }
 
+  /// The computer did not send what it asks for, so it is allowed only on its own card.
+  var isMissing: Bool {
+    if case .permission(let tool) = self { return AskedSubject(tool).isMissing }
+    return false
+  }
+
   /// A permission that offers nothing wider than this one time, because of what it destroys.
   var asksEveryTime: Bool {
     if case .permission(let tool) = self { return tool.effectivePermissionRisk == .destructive }
@@ -103,26 +118,39 @@ struct RequestAsk: View {
   let host: HostModel
   let computer: String
   var folder: String?
+  /// For the command a card's own answers run.
+  var gate: Binding<AskGate>?
   let drafts: RequestDrafts
   @State private var wholeDiff: WholeDiff?
+  /// The room for a changed file's path, and what it takes uncut.
+  @State private var pathRoom: CGFloat = 0
+  @State private var pathWidth: CGFloat = .infinity
 
   private struct WholeDiff: Identifiable {
     let id: String
-    let path: String
-    let edits: [FileChange.Edit]
+    let title: Text
+    let files: [ToolEntry.FileDiff]
   }
 
   var body: some View {
     AskCard(icon: icon, title: title, risk: request.risk) { content }
       .drawer(item: $wholeDiff) { diff in
         VStack(spacing: 0) {
-          DrawerBar(title: Text(verbatim: FilePath.name(diff.path)))
+          DrawerBar(title: diff.title)
           ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-              ForEach(Array(diff.edits.enumerated()), id: \.offset) { _, edit in
-                CompactDiff(
-                  oldText: edit.oldText, newText: edit.newText, oldStart: edit.oldStart, newStart: edit.newStart,
-                  inset: 12)
+              ForEach(diff.files) { file in
+                if diff.files.count > 1 {
+                  Text(verbatim: VisibleText.marked(file.name))
+                    .font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                ForEach(Array(file.segments.enumerated()), id: \.offset) { _, segment in
+                  CompactDiff(segments: [segment], inset: 12)
+                }
               }
             }
             .padding(.vertical, 8)
@@ -252,7 +280,7 @@ struct RequestAsk: View {
       if e.hasProduction { AskFact(icon: .alert, text: Text("A production server")) }
       reason(e.reason)
     case .sshExec(let e):
-      AskCode(text: e.command)
+      AskCode(text: e.command, gate: gate)
       if let cwd = e.cwd, !cwd.isEmpty { AskFact(icon: .folder, text: Text(verbatim: cwd), lines: 1, quiet: true) }
       if e.hasProduction { AskFact(icon: .alert, text: Text("A production server")) }
       if e.fullAccessOverride {
@@ -285,17 +313,28 @@ struct RequestAsk: View {
 
   @ViewBuilder private func permission(_ tool: ToolEntry) -> some View {
     let words = PermissionWords.of(tool, folder: folder)
+    let subject = AskedSubject(tool, folder: folder)
     let risk = request.risk
     if let diff = tool.firstDiff {
-      let path = PermissionSubject.of(tool, folder: folder)
+      let path = VisibleText.marked(subject.line)
       let counts = tool.diffCounts
       Button {
-        wholeDiff = WholeDiff(id: tool.id, path: path, edits: tool.edits)
+        let files = tool.fileDiffs(folder: folder)
+        wholeDiff = WholeDiff(
+          id: tool.id,
+          title: files.count > 1 ? Text("\(files.count) files") : Text(verbatim: FilePath.name(path)), files: files)
       } label: {
         VStack(alignment: .leading, spacing: 8) {
           HStack(spacing: 7) {
             Text(verbatim: path).font(Typography.mono(13, relativeTo: .footnote)).foregroundStyle(Palette.ink2)
               .lineLimit(1).truncationMode(.head)
+              .onGeometryChange(for: CGFloat.self, of: \.size.width) { pathRoom = $0 }
+              .background(alignment: .leading) {
+                Text(verbatim: path).font(Typography.mono(13, relativeTo: .footnote)).fixedSize()
+                  .onGeometryChange(for: CGFloat.self, of: \.size.width) { pathWidth = $0 }
+                  .hidden()
+                  .accessibilityHidden(true)
+              }
             LineCounts(added: counts.added, removed: counts.removed, size: 13)
             Spacer(minLength: 0)
             Image(icon: .chevronRight).font(Typography.icon(12)).foregroundStyle(Palette.faint)
@@ -314,19 +353,24 @@ struct RequestAsk: View {
       .buttonStyle(.plain)
       .accessibilityLabel(Text(verbatim: path))
       .accessibilityHint(Text("Show full diff"))
+      // The card names the first file alone, and cuts the start of a long path.
+      .background(
+        AskedSpot(
+          requestId: tool.permission?.requestId,
+          whole: subject.text.map(VisibleText.marked) == path && pathWidth <= pathRoom + 0.5))
     } else {
-      AskCode(text: PermissionSubject.of(tool, folder: folder))
+      AskSubject(subject: subject, requestId: tool.permission?.requestId)
     }
     if risk != .safe, let truth = words.truth { AskFact(icon: truth.icon, text: truth.text) }
-    if let why = tool.permission?.reason, !why.isEmpty, why != tool.description {
-      AskFact(icon: risk == .safe ? .shield : .alert, text: Text(verbatim: why), lines: 4)
+    if let why = subject.reason {
+      AskFact(icon: risk == .safe ? .shield : .alert, text: Text("Why it asks: \(why)"), lines: 4)
     }
-    reason(tool.description ?? "")
+    AgentWords(words: subject.agentWords)
   }
 
   /// The agent's own reason, never in the color of the risk.
   @ViewBuilder private func reason(_ text: String) -> some View {
-    if !text.isEmpty { AskFact(icon: .message, text: Text(verbatim: text), lines: 4, quiet: true) }
+    if !text.isEmpty { AgentWords(words: [text]) }
   }
 
   @ViewBuilder private func botTarget(_ e: BotTargetAccessEntry) -> some View {
@@ -366,7 +410,7 @@ struct RequestAsk: View {
       icon: e.canaryFailed ? .alert : .checkCircle,
       text: Text("exit \(code) · \(time) ms · \(e.remainingAfterCanary) remaining"))
     let output = canary?.error.flatMap { $0.isEmpty ? nil : $0 } ?? SshSessionCopy.nodeOutputPreview(canary)
-    if !output.isEmpty { AskCode(text: output, lines: 4) }
+    if !output.isEmpty { AskCode(text: output, marks: false, lines: 4) }
   }
 
   @ViewBuilder private func routine(_ e: RoutineChangeEntry) -> some View {
@@ -736,15 +780,5 @@ extension ToolEntry {
       if case .diff(let diff) = item { return diff }
     }
     return nil
-  }
-
-  /// Every change the call would make, for the whole diff.
-  var edits: [FileChange.Edit] {
-    content.flatMap { content -> [FileChange.Edit] in
-      guard case .diff(let diff) = content else { return [] }
-      return diff.segments.map {
-        FileChange.Edit(oldText: $0.oldText, newText: $0.newText, oldStart: $0.oldStart, newStart: $0.newStart)
-      }
-    }
   }
 }
